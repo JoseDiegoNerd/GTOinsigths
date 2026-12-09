@@ -423,3 +423,8 @@ enabled = true
 # abre nenhuma brecha - so remove uma segunda camada redundante que bloquearia o modo cron.
 [functions.influenciador-instagram-sync]
 verify_jwt = false
+
+# Mesmo motivo de influenciador-instagram-sync: o cron semanal dos Agentes de Inteligencia Local
+# chama so com x-cron-secret. No modo manual a funcao valida JWT, MFA (aal2), cargo e marca.
+[functions.gmn-agentes]
+verify_jwt = false

@@ -465,8 +465,122 @@
       .gmn-cidade i { grid-column: 1 / -1; height: 4px; border-radius: 999px; background: var(--gmn-tint); overflow: hidden; }
       .gmn-cidade i::after { content: ""; display: block; height: 100%; width: var(--w); background: var(--gmn-brand); border-radius: inherit; }
       .gmn-foot { margin: 0; font-size: 12px; }
+      /* Modais e drawer ficam fora do .gmn: recebem os mesmos tokens (as cores da marca vem inline via gmnTokens). */
+      #gmnDrawer, #gmnUploadModal, #gmnTransferirModal, #gmnRemoverModal { --gmn-brand: var(--accent); --gmn-brand-ink: #1e3a8a; --gmn-tint: #dbe5fd; --gmn-soft: #f0f3ff; --gmn-line: #dfe3ec; --gmn-ink: #111c2d; --gmn-muted: #434655; }
+      /* Governanca: filtro de status, itens destrutivos do menu, modais e unidades removidas */
+      .gmn-seg { display: inline-flex; border: 1px solid var(--gmn-line); border-radius: 8px; background: #fff; padding: 2px; gap: 2px; }
+      .gmn-seg button { background: none; color: var(--gmn-muted); border: 0; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+      .gmn-seg button b { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; margin-left: 4px; opacity: .75; }
+      .gmn-seg button:hover { color: var(--gmn-brand); }
+      .gmn-seg button[aria-pressed="true"] { background: var(--gmn-tint); color: var(--gmn-brand-ink); }
+      .gmn-seg button:focus-visible { outline: 2px solid var(--gmn-brand); outline-offset: 1px; }
+      .gmn-menu-pop hr { border: 0; border-top: 1px solid var(--gmn-line); margin: 4px 2px; }
+      .gmn-menu-pop button.perigo { color: #ba1a1a; }
+      .gmn-menu-pop button.perigo:hover { background: #fff1f0; color: #93000a; }
+      .gmn-modal-form { display: grid; gap: 14px; }
+      .gmn-opcoes { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; }
+      .gmn-opcoes legend { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--gmn-muted); margin-bottom: 8px; padding: 0; }
+      .gmn-opcao { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--gmn-line); border-radius: 10px; cursor: pointer; text-transform: none; font-size: 14px; font-weight: 500; color: var(--gmn-ink); }
+      .gmn-opcao:hover { background: var(--gmn-soft); }
+      .gmn-opcao:has(input:checked) { border-color: var(--gmn-brand); background: var(--gmn-soft); box-shadow: inset 0 0 0 1px var(--gmn-brand); }
+      .gmn-opcao:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+      .gmn-opcao:has(input:focus-visible) { outline: 2px solid var(--gmn-brand); outline-offset: 2px; }
+      .gmn-opcao input { accent-color: var(--gmn-brand); margin: 0; }
+      .gmn-opcao .cor { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+      .gmn-opcao small { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--gmn-muted); }
+      .gmn-modal-form textarea { width: 100%; box-sizing: border-box; min-height: 64px; resize: vertical; border: 1px solid var(--gmn-line); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 14px; }
+      .gmn-modal-form textarea:focus { outline: 2px solid var(--gmn-brand); outline-offset: 0; }
+      .gmn-nota { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--gmn-soft); font-size: 12px; line-height: 18px; color: var(--gmn-muted); }
+      .gmn-btn.perigo { background: #ba1a1a; }
+      .gmn-ocultas { border-top: 1px solid var(--gmn-line); }
+      .gmn-ocultas > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 14px 24px; font-size: 12px; font-weight: 600; letter-spacing: .03em; color: var(--gmn-muted); }
+      .gmn-ocultas > summary::-webkit-details-marker { display: none; }
+      .gmn-ocultas > summary:hover { color: var(--gmn-brand); }
+      .gmn-ocultas > summary:focus-visible { outline: 2px solid var(--gmn-brand); outline-offset: -2px; }
+      .gmn-ocultas[open] > summary .seta { transform: rotate(90deg); }
+      .gmn-ocultas .seta { font-size: 18px; transition: transform .15s; }
+      .gmn-oculta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 24px; border-top: 1px dashed var(--gmn-line); font-size: 13px; }
+      .gmn-oculta strong { display: block; color: var(--gmn-ink); font-weight: 600; }
+      .gmn-oculta small { display: block; font-size: 12px; color: var(--gmn-muted); }
+      .gmn-oculta .gmn-btn { flex: none; }
+      /* Agentes de Inteligencia Local */
+      .gmn-agentes-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+      .gmn-agentes-head h3 { margin: 0; font-size: 18px; line-height: 28px; font-weight: 600; color: var(--gmn-ink); }
+      .gmn-agentes-head p { margin: 2px 0 0; font-size: 13px; color: var(--gmn-muted); }
+      .gmn-agentes-ctrl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .gmn-agentes-ctrl select { border: 1px solid var(--gmn-line); background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+      .gmn-agentes-ctrl select:focus { outline: 2px solid var(--gmn-brand); outline-offset: 0; }
+      .gmn-cadencia { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--gmn-tint); color: var(--gmn-brand-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+      .gmn-cadencia .material-symbols-outlined { font-size: 16px; }
+      .gmn-agentes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 14px; }
+      .gmn-agente { display: grid; grid-template-rows: auto auto 1fr auto; gap: 14px; padding: 20px; position: relative; }
+      .gmn-agente-top { display: flex; align-items: flex-start; gap: 12px; }
+      .gmn-agente-top .gmn-kpi-icon { flex: none; }
+      .gmn-agente-top strong { display: block; font-size: 15px; color: var(--gmn-ink); line-height: 20px; }
+      .gmn-agente-top small { display: block; font-size: 12px; line-height: 16px; color: var(--gmn-muted); margin-top: 2px; }
+      .gmn-agente-metrica { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+      .gmn-agente-metrica b { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 26px; line-height: 32px; font-weight: 500; color: var(--gmn-ink); letter-spacing: -.02em; }
+      .gmn-agente-metrica span { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--gmn-muted); text-transform: uppercase; }
+      .gmn-parecer { margin: 0; display: flex; gap: 8px; font-size: 13px; line-height: 19px; color: var(--gmn-ink); }
+      .gmn-parecer::before { content: ""; flex: none; width: 3px; border-radius: 3px; background: #c3c6d7; }
+      .gmn-parecer.bom::before { background: #00a86b; }
+      .gmn-parecer.atencao::before { background: #d97706; }
+      .gmn-parecer.critico::before { background: #ba1a1a; }
+      .gmn-parecer span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+      .gmn-parecer.vazio { color: var(--gmn-muted); }
+      .gmn-agente-pe { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--gmn-line); padding-top: 12px; flex-wrap: wrap; }
+      .gmn-agente-pe small { font-size: 11px; color: var(--gmn-muted); }
+      .gmn-agente-pe small.erro { color: #ba1a1a; font-weight: 600; }
+      .gmn-agente-acoes { display: flex; gap: 6px; align-items: center; }
+      .gmn-agente .gmn-btn { padding: 6px 10px; display: inline-flex; align-items: center; gap: 4px; }
+      .gmn-agente .gmn-btn .material-symbols-outlined { font-size: 16px; }
+      .gmn-btn.leve { background: var(--gmn-tint); color: var(--gmn-brand-ink); }
+      .gmn-btn.leve:hover:not(:disabled) { background: color-mix(in srgb, var(--gmn-brand) 18%, #fff); }
+      .gmn-agente.rodando { border-color: var(--gmn-brand); }
+      .gmn-agente.rodando::after { content: ""; position: absolute; left: 12px; right: 12px; top: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--gmn-brand), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: gmnVarre 1.4s linear infinite; }
+      @keyframes gmnVarre { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+      .gmn-girando { animation: gmnGira 1s linear infinite; }
+      @keyframes gmnGira { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .gmn-agente.rodando::after, .gmn-girando { animation: none; } }
+      /* Relatorio do agente (drawer) */
+      .gmn-rel { display: grid; gap: 18px; }
+      .gmn-rel h5 { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gmn-muted); }
+      .gmn-rel-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+      .gmn-rel-resumo { margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--gmn-soft); border-left: 4px solid var(--gmn-brand); font-size: 14px; line-height: 21px; color: var(--gmn-ink); }
+      .gmn-rel-lista { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .gmn-rel-item { padding: 12px 14px; border: 1px solid var(--gmn-line); border-radius: 10px; display: grid; gap: 4px; font-size: 13px; line-height: 19px; color: var(--gmn-ink); }
+      .gmn-rel-item strong { font-size: 14px; }
+      .gmn-rel-item .muted { font-size: 12px; }
+      .gmn-rel-item .linha { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      .gmn-rel-num { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .gmn-rel-num div { padding: 12px; border: 1px solid var(--gmn-line); border-radius: 10px; }
+      .gmn-rel-num span { display: block; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--gmn-muted); }
+      .gmn-rel-num b { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 20px; font-weight: 500; color: var(--gmn-ink); }
+      .gmn-rel-num small { display: block; font-size: 11px; color: var(--gmn-muted); }
+      .gmn-barras { display: grid; gap: 8px; }
+      .gmn-barra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: 12px; }
+      .gmn-barra span { color: var(--gmn-ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gmn-barra b { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; color: var(--gmn-muted); }
+      .gmn-barra i { grid-column: 1 / -1; height: 4px; border-radius: 999px; background: var(--gmn-tint); overflow: hidden; }
+      .gmn-barra i::after { content: ""; display: block; height: 100%; width: var(--w); background: var(--gmn-brand); border-radius: inherit; }
+      .gmn-sentimento { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #e7eeff; }
+      .gmn-sentimento i { display: block; height: 100%; }
+      .gmn-legenda { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--gmn-muted); }
+      .gmn-legenda span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--c); }
+      .gmn-rascunho textarea { width: 100%; box-sizing: border-box; min-height: 76px; resize: vertical; border: 1px solid var(--gmn-line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px; }
+      .gmn-rascunho textarea:focus { outline: 2px solid var(--gmn-brand); outline-offset: 0; }
+      .gmn-rascunho blockquote { margin: 0; font-size: 13px; color: var(--gmn-muted); font-style: italic; }
+      .gmn-rel-acoes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+      .gmn-post-texto { margin: 0; white-space: pre-wrap; font-size: 13px; line-height: 20px; }
+      .gmn-tags { display: flex; flex-wrap: wrap; gap: 4px; }
       @media (max-width: 1279.98px) {
         .gmn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .gmn-agentes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 640px) {
+        .gmn-agentes { grid-template-columns: 1fr; }
+        .gmn-seg { width: 100%; }
+        .gmn-seg button { flex: 1; }
       }
       @media (max-width: 1100px) {
         .gmn-main, .gmn-side { grid-column: 1 / -1; }
@@ -7941,11 +8055,11 @@
       // Tudo e lido em blocos (fetchAllPages) para nao bater no corte de 1.000 linhas do PostgREST.
       const GOOGLE_METRICAS_DIAS = 30;
       async function loadGoogleBI() {
-        let contasQuery = supabase
+        // Todas as contas confirmadas, de qualquer marca: uma unidade transferida de bandeira continua
+        // na conta Google de origem, entao o filtro de marca e aplicado na unidade (locais.marca).
+        const { data: contas, error: contasError } = await supabase
           .from("vw_integracao_google_contas_publica")
           .select("id,marca,ativo,conta_confirmada,ignorada,ultima_sincronizacao_em");
-        if (state.marca !== "Todas") contasQuery = contasQuery.eq("marca", state.marca);
-        const { data: contas, error: contasError } = await contasQuery;
         if (contasError) throw contasError;
 
         const confirmedIds = (contas || [])
@@ -7953,6 +8067,7 @@
           .map((c) => c.id);
 
         let locais = [];
+        let ocultas = [];
         let metricas = [];
         let metricasAnteriores = [];
         let avaliacoes = null;
@@ -7967,13 +8082,17 @@
         const desdeAnteriorIso = desdeAnterior.toISOString().slice(0, 10);
 
         if (confirmedIds.length) {
-          locais = await fetchAllPages(() => supabase
-            .from("integracao_google_locais")
-            .select("id,integracao_id,marca,location_id,nome_loja,endereco_completo,telefone,website,horario_funcionamento,status,nota_media,total_avaliacoes,avaliacoes_sincronizadas_em")
-            .in("integracao_id", confirmedIds)
-            .order("marca")
-            .order("nome_loja")
-            .order("id"));
+          const todosLocais = await fetchAllPages(() => {
+            let q = supabase
+              .from("integracao_google_locais")
+              .select("id,integracao_id,marca,marca_original,location_id,nome_loja,endereco_completo,telefone,website,horario_funcionamento,status,nota_media,total_avaliacoes,avaliacoes_sincronizadas_em,oculta,oculta_motivo,oculta_em")
+              .in("integracao_id", confirmedIds);
+            if (state.marca !== "Todas") q = q.eq("marca", state.marca);
+            return q.order("marca").order("nome_loja").order("id");
+          });
+          // Unidades removidas da rede ficam fora de KPIs, tabela e avaliacoes (podem ser restauradas).
+          locais = todosLocais.filter((l) => !l.oculta);
+          ocultas = todosLocais.filter((l) => l.oculta);
 
           const localIds = locais.map((l) => l.id);
           if (localIds.length) {
@@ -7985,10 +8104,13 @@
               .order("id"));
             metricas = todasMetricas.filter((m) => m.data_referencia >= desdeIso);
             metricasAnteriores = todasMetricas.filter((m) => m.data_referencia < desdeIso);
-            avaliacoes = await loadGoogleAvaliacoesResumo(confirmedIds, desde, desdeAnterior);
+            avaliacoes = await loadGoogleAvaliacoesResumo(localIds, desde, desdeAnterior);
           }
         }
-        const extras = await loadGoogleExtras(confirmedIds, locais.map((l) => l.id));
+        const [extras, agentes] = await Promise.all([
+          loadGoogleExtras(locais.map((l) => l.id)),
+          loadGmnAgentes()
+        ]);
 
         const comNota = locais.filter((l) => num(l.total_avaliacoes) > 0 && num(l.nota_media) > 0);
         const totalAvaliacoes = comNota.reduce((s, l) => s + num(l.total_avaliacoes), 0);
@@ -8009,6 +8131,8 @@
         state.google = {
           ...(state.google || {}),
           locais,
+          ocultas,
+          agentes,
           temMetricas: metricas.length > 0,
           contasConfirmadas: confirmedIds.length,
           ultimaSincronizacao,
@@ -8025,11 +8149,11 @@
 
       // Contagens de avaliacoes (so head/count, sem trazer linhas). Falha aqui nao derruba a pagina:
       // os cards "Novas Avaliacoes" e "Sem Resposta" mostram "—" e o resto continua.
-      async function loadGoogleAvaliacoesResumo(confirmedIds, desde, desdeAnterior) {
+      async function loadGoogleAvaliacoesResumo(localIds, desde, desdeAnterior) {
         const contar = (aplicar) => aplicar(supabase
           .from("integracao_google_avaliacoes")
           .select("id", { count: "exact", head: true })
-          .in("integracao_id", confirmedIds));
+          .in("local_id", localIds));
         try {
           const [atual, anterior, pendentes] = await Promise.all([
             contar((q) => q.gte("avaliado_em", desde.toISOString())),
@@ -8048,9 +8172,9 @@
       // Blocos complementares da pagina (Avaliacoes Recentes, Galeria de Fotos e Presenca Digital).
       // Cada um falha sozinho: o bloco vira null e a tela mostra o aviso dele, sem derrubar o resto.
       const GMN_AVALIACOES_RECENTES = 5;
-      async function loadGoogleExtras(confirmedIds, localIds) {
+      async function loadGoogleExtras(localIds) {
         const vazio = (valor) => Promise.resolve({ data: valor, count: 0, error: null });
-        const temLocais = confirmedIds.length && localIds.length;
+        const temLocais = localIds.length > 0;
         let metaQuery = supabase
           .from("vw_integracao_meta_contas_publica")
           .select("marca,page_id,instagram_business_account_id,ativo,conta_confirmada,ignorada");
@@ -8059,7 +8183,7 @@
         const [recentes, fotos, fotosClientes, meta] = await Promise.allSettled([
           temLocais ? supabase.from("integracao_google_avaliacoes")
             .select("id,review_id,local_id,autor_nome,autor_foto_url,rating,comentario,avaliado_em,status_resposta,resposta_texto")
-            .in("integracao_id", confirmedIds)
+            .in("local_id", localIds)
             .order("avaliado_em", { ascending: false, nullsFirst: false })
             .limit(GMN_AVALIACOES_RECENTES) : vazio([]),
           temLocais ? supabase.from("integracao_google_fotos")
@@ -8163,7 +8287,13 @@
       // cores por marca vem de marcaPillsHtml/brandColors. Clicar numa linha abre o drawer de detalhes;
       // "Editar" (menu da linha) abre o mesmo drawer no formulario. Conexao e vinculo conta->marca
       // continuam em Conexoes; "Sincronizar Todas" chama a mesma syncGoogleBusiness de la.
-      let gmnFiltroLista = { busca: "", marca: "" };
+      let gmnFiltroLista = { busca: "", marca: "", status: "" };
+      const GMN_FILTROS_STATUS = [["", "Todas"], ["ativas", "Ativas"], ["fechadas", "Fechadas"]];
+      function gmnPassaStatus(local, filtro) {
+        if (filtro === "ativas") return local.status === "OPEN";
+        if (filtro === "fechadas") return String(local.status || "").startsWith("CLOSED");
+        return true;
+      }
       let gmnMenuListener = false;
       const GMN_CARGOS_RESPOSTA = ["Admin", "Gestor", "Coordenador", "Analista"];
       const GMN_DIA_JS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
@@ -8231,7 +8361,7 @@
           </article>`;
       }
 
-      function gmnLocalRowHtml(local, podeEditarLocal) {
+      function gmnLocalRowHtml(local, podeEditarLocal, podeGovernar = false) {
         const total = num(local.total_avaliacoes);
         const nota = num(local.nota_media);
         const marca = local.marca || "";
@@ -8258,6 +8388,9 @@
                   <button type="button" class="gmn-ver" data-id="${id}"><span class="material-symbols-outlined">info</span>Ver detalhes</button>
                   ${podeEditarLocal ? `<button type="button" class="gmn-edit" data-id="${id}"><span class="material-symbols-outlined">edit</span>Editar cadastro</button>` : ""}
                   ${local.endereco_completo ? `<a href="${escapeHtml(gmnMapsUrl(local))}" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined">map</span>Ver no mapa</a>` : ""}
+                  ${podeGovernar ? `<hr>
+                  <button type="button" class="gmn-transferir" data-id="${id}"><span class="material-symbols-outlined">swap_horiz</span>Transferir bandeira</button>
+                  <button type="button" class="gmn-remover perigo" data-id="${id}"><span class="material-symbols-outlined">visibility_off</span>Remover unidade</button>` : ""}
                 </div>
               </details>
             </td>
@@ -8285,6 +8418,10 @@
         if (ver) ver.onclick = () => { fecharMenu(); openGoogleLocalDrawer(ver.dataset.id, { editar: false, origem: row }); };
         const editar = row.querySelector(".gmn-edit");
         if (editar) editar.onclick = () => { fecharMenu(); openGoogleLocalDrawer(editar.dataset.id, { editar: true, origem: row }); };
+        const transferir = row.querySelector(".gmn-transferir");
+        if (transferir) transferir.onclick = () => { fecharMenu(); abrirGmnTransferir(transferir.dataset.id, row.querySelector(".gmn-menu summary")); };
+        const remover = row.querySelector(".gmn-remover");
+        if (remover) remover.onclick = () => { fecharMenu(); abrirGmnRemover(remover.dataset.id, row.querySelector(".gmn-menu summary")); };
       }
 
       // Repinta so o corpo da tabela (busca/filtro locais), sem refazer a pagina - a busca mantem o foco.
@@ -8295,13 +8432,15 @@
         const termo = gmnNormalizar(gmnFiltroLista.busca);
         const filtrados = locais.filter((l) =>
           (!gmnFiltroLista.marca || l.marca === gmnFiltroLista.marca) &&
+          gmnPassaStatus(l, gmnFiltroLista.status) &&
           (!termo || gmnNormalizar(`${l.nome_loja} ${l.endereco_completo} ${l.telefone}`).includes(termo)));
         const podeEditarLocal = podeGerenciarGoogleLocais();
+        const podeGovernar = podeGovernarGoogleLocais();
         const linkConexoes = state.perfil?.cargo === "Admin"
           ? ` Vincule e sincronize as contas em <a href="#" id="goConnectionsGoogle">Conexões</a>.`
           : " Peça a um administrador para vincular e sincronizar as contas em Conexões.";
-        corpo.innerHTML = filtrados.map((l) => gmnLocalRowHtml(l, podeEditarLocal)).join("")
-          || `<tr><td colspan="5"><div class="gmn-vazio"><span class="material-symbols-outlined">${locais.length ? "search_off" : "storefront"}</span>${locais.length ? "Nenhuma unidade corresponde à busca." : `Nenhuma unidade sincronizada ainda.${linkConexoes}`}</div></td></tr>`;
+        corpo.innerHTML = filtrados.map((l) => gmnLocalRowHtml(l, podeEditarLocal, podeGovernar)).join("")
+          || `<tr><td colspan="5"><div class="gmn-vazio"><span class="material-symbols-outlined">${locais.length ? "search_off" : "storefront"}</span>${locais.length ? "Nenhuma unidade corresponde aos filtros." : `Nenhuma unidade sincronizada ainda.${linkConexoes}`}</div></td></tr>`;
         const contador = document.querySelector("#gmnListaContador");
         if (contador) contador.textContent = filtrados.length === locais.length ? "" : `${fmt.format(filtrados.length)} de ${fmt.format(locais.length)} exibida(s)`;
         corpo.querySelectorAll(".gmn-row").forEach(wireGmnRow);
@@ -8742,6 +8881,8 @@
                 selo: varRotas ? varRotas.texto : `${GOOGLE_METRICAS_DIAS} dias`, seloClasse: varRotas ? varRotas.classe : "neutral", seloTitulo: varRotas ? tituloComparacao : "Cliques em rotas" })}
             </div>
 
+            <section id="gmnAgentes" aria-label="Agentes de Inteligência Local"></section>
+
             <div class="gmn-layout">
               <div class="gmn-main">
                 <section class="gmn-card" style="overflow:visible">
@@ -8751,6 +8892,7 @@
                       <span class="gmn-card-sub" id="gmnListaContador"></span>
                     </div>
                     <div class="gmn-tools">
+                      <div class="gmn-seg" role="group" aria-label="Filtrar por status">${GMN_FILTROS_STATUS.map(([valor, rotulo]) => `<button type="button" class="gmn-status-filtro" data-status="${valor}" aria-pressed="${gmnFiltroLista.status === valor}">${rotulo}<b>${fmt.format(locais.filter((l) => gmnPassaStatus(l, valor)).length)}</b></button>`).join("")}</div>
                       <input id="gmnBusca" type="search" placeholder="Buscar unidade ou cidade..." aria-label="Buscar unidade ou cidade" value="${escapeHtml(gmnFiltroLista.busca)}">
                       ${mostrarMarca && marcasNaLista.length > 1 ? `<select id="gmnMarcaFiltro" aria-label="Filtrar por marca"><option value="">Todas as marcas</option>${marcasNaLista.map((m) => `<option value="${escapeHtml(m)}" ${m === gmnFiltroLista.marca ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}</select>` : ""}
                     </div>
@@ -8761,6 +8903,7 @@
                       <tbody id="gmnLista"></tbody>
                     </table>
                   </div>
+                  ${gmnOcultasHtml(g.ocultas)}
                 </section>
 
                 <section class="gmn-card">
@@ -8821,6 +8964,15 @@
         busca.oninput = () => { gmnFiltroLista.busca = busca.value; paintGmnLista(); };
         const filtroMarca = document.querySelector("#gmnMarcaFiltro");
         if (filtroMarca) filtroMarca.onchange = () => { gmnFiltroLista.marca = filtroMarca.value; paintGmnLista(); };
+        document.querySelectorAll(".gmn-status-filtro").forEach((botao) => {
+          botao.onclick = () => {
+            gmnFiltroLista.status = botao.dataset.status;
+            document.querySelectorAll(".gmn-status-filtro").forEach((b) => b.setAttribute("aria-pressed", String(b === botao)));
+            paintGmnLista();
+          };
+        });
+        document.querySelectorAll(".gmn-restaurar").forEach((botao) => { botao.onclick = () => restaurarGmnUnidade(botao); });
+        paintGmnAgentes();
         paintGmnLista();
         paintGmnAvaliacoes();
         paintGmnGaleria();
@@ -8836,6 +8988,553 @@
             document.querySelectorAll(".gmn-menu[open]").forEach((menu) => { menu.open = false; menu.querySelector("summary")?.focus(); });
           });
         }
+      }
+
+      // ---- Governanca das unidades: transferir bandeira, remover (ocultar) e restaurar ------------
+      // Via RPCs SECURITY DEFINER (migration 20261209_047): o banco revalida cargo Admin/Gestor e
+      // acesso as duas marcas. Depois de qualquer mudanca a pagina recarrega do zero (KPIs mudam).
+      function podeGovernarGoogleLocais() {
+        return ["Admin", "Gestor"].includes(state.perfil?.cargo);
+      }
+
+      // Mensagens das RPCs de governanca foram escritas para o usuario; erros genericos do banco nao.
+      function gmnErroRpc(error, fallback) {
+        const codigosNossos = ["22023", "P0002", "23505"];
+        const msg = String(error?.message || "");
+        if (codigosNossos.includes(error?.code) || (error?.code === "42501" && !/permission denied/i.test(msg))) return msg;
+        return safeErrorMessage(error, fallback);
+      }
+
+      function gmnAbrirModal({ id, titulo, subtitulo = "", corpo, origem }) {
+        document.querySelector(`#${id}`)?.remove();
+        const modal = document.createElement("div");
+        modal.id = id;
+        modal.className = "modal-overlay";
+        modal.setAttribute("style", gmnTokens(state.marca));
+        modal.innerHTML = `
+          <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="${id}Titulo">
+            <div class="modal-header">
+              <div><h3 id="${id}Titulo" style="margin:0">${titulo}</h3>${subtitulo ? `<p class="muted" style="margin:4px 0 0">${subtitulo}</p>` : ""}</div>
+              <button type="button" class="modal-close" aria-label="Fechar"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-body">${corpo}</div>
+          </div>`;
+        document.body.appendChild(modal);
+        let ocupado = false;
+        const teclado = (event) => { if (event.key === "Escape") fechar(); };
+        function fechar(forcar = false) {
+          if (ocupado && !forcar) return;
+          document.removeEventListener("keydown", teclado);
+          modal.remove();
+          if (origem?.isConnected) origem.focus();
+        }
+        document.addEventListener("keydown", teclado);
+        modal.onclick = (event) => { if (event.target === modal) fechar(); };
+        modal.querySelector(".modal-close").onclick = () => fechar();
+        modal.querySelectorAll(".gmn-cancelar").forEach((b) => { b.onclick = () => fechar(); });
+        return { modal, fechar, ocupar: (valor) => { ocupado = valor; } };
+      }
+
+      function gmnLocalPorId(localId) {
+        const g = state.google || {};
+        return (g.locais || []).find((l) => l.id === localId) || (g.ocultas || []).find((l) => l.id === localId) || null;
+      }
+
+      async function gmnAposGovernanca(mensagem) {
+        googleBusinessCache.clear();
+        dashboardCache.clear();
+        await renderGoogleBusiness(mensagem, { force: true });
+      }
+
+      function abrirGmnTransferir(localId, origem) {
+        const local = gmnLocalPorId(localId);
+        if (!local) return;
+        const nome = local.nome_loja || "Unidade";
+        const opcoes = MARCAS_GOOGLE.map((m) => {
+          const atual = m === local.marca;
+          return `<label class="gmn-opcao"><input type="radio" name="marca" value="${escapeHtml(m)}" ${atual ? "disabled" : ""}>
+            <span class="cor" style="background:${brandColors[m] || brandColors.Todas}" aria-hidden="true"></span>${escapeHtml(m)}${atual ? "<small>Bandeira atual</small>" : ""}</label>`;
+        }).join("");
+        const { modal, fechar, ocupar } = gmnAbrirModal({
+          id: "gmnTransferirModal",
+          titulo: "Transferir bandeira",
+          subtitulo: escapeHtml(nome),
+          origem,
+          corpo: `
+            <form class="gmn-modal-form" novalidate>
+              <fieldset class="gmn-opcoes"><legend>Mover esta unidade para</legend>${opcoes}</fieldset>
+              <p class="gmn-nota">Avaliações, métricas e fotos da unidade vão junto. A loja continua na mesma conta do Google: muda só a bandeira em que ela aparece no GTO Insights, e a sincronização mantém a escolha.</p>
+              <div class="gmn-reply-erro" role="alert" hidden></div>
+              <div class="gmn-up-acoes">
+                <button type="button" class="gmn-btn ghost gmn-cancelar">Cancelar</button>
+                <button type="submit" class="gmn-btn">Transferir unidade</button>
+              </div>
+            </form>`
+        });
+        const form = modal.querySelector("form");
+        const erro = modal.querySelector(".gmn-reply-erro");
+        modal.querySelector("input[name=marca]:not(:disabled)")?.focus();
+        form.onsubmit = async (event) => {
+          event.preventDefault();
+          const nova = form.querySelector("input[name=marca]:checked")?.value;
+          if (!nova) { erro.textContent = "Escolha a bandeira de destino."; erro.hidden = false; return; }
+          const controles = form.querySelectorAll("button, input");
+          controles.forEach((el) => { el.disabled = true; });
+          ocupar(true);
+          erro.hidden = true;
+          const { error } = await supabase.rpc("gto_gmn_transferir_unidade", { p_local_id: local.id, p_nova_marca: nova });
+          ocupar(false);
+          if (error) {
+            controles.forEach((el) => { el.disabled = el.value === local.marca; });
+            erro.textContent = gmnErroRpc(error, "Não foi possível transferir a unidade.");
+            erro.hidden = false;
+            return;
+          }
+          fechar(true);
+          await gmnAposGovernanca(`"${nome}" agora pertence a ${nova}.`);
+        };
+      }
+
+      const GMN_MOTIVOS_REMOCAO = ["Não pertence à rede", "Loja fechada definitivamente", "Unidade duplicada", "Outro"];
+
+      function abrirGmnRemover(localId, origem) {
+        const local = gmnLocalPorId(localId);
+        if (!local) return;
+        const nome = local.nome_loja || "Unidade";
+        const { modal, fechar, ocupar } = gmnAbrirModal({
+          id: "gmnRemoverModal",
+          titulo: "Remover unidade",
+          subtitulo: `${escapeHtml(nome)}${local.marca ? ` · ${escapeHtml(local.marca)}` : ""}`,
+          origem,
+          corpo: `
+            <form class="gmn-modal-form" novalidate>
+              <fieldset class="gmn-opcoes"><legend>Motivo</legend>
+                ${GMN_MOTIVOS_REMOCAO.map((m, i) => `<label class="gmn-opcao"><input type="radio" name="motivo" value="${escapeHtml(m)}" ${i === 0 ? "checked" : ""}>${escapeHtml(m)}</label>`).join("")}
+              </fieldset>
+              <textarea name="detalhe" maxlength="150" placeholder="Detalhe (opcional)" aria-label="Detalhe do motivo"></textarea>
+              <p class="gmn-nota">A unidade sai da tabela, dos KPIs, do Dashboard e das análises dos agentes. Nada é apagado no Google, e você pode restaurá-la em "Unidades removidas".</p>
+              <div class="gmn-reply-erro" role="alert" hidden></div>
+              <div class="gmn-up-acoes">
+                <button type="button" class="gmn-btn ghost gmn-cancelar">Cancelar</button>
+                <button type="submit" class="gmn-btn perigo">Remover unidade</button>
+              </div>
+            </form>`
+        });
+        const form = modal.querySelector("form");
+        const erro = modal.querySelector(".gmn-reply-erro");
+        form.querySelector("input[name=motivo]").focus();
+        form.onsubmit = async (event) => {
+          event.preventDefault();
+          const motivo = form.querySelector("input[name=motivo]:checked")?.value || "Outro";
+          const detalhe = form.elements.detalhe.value.trim();
+          const controles = form.querySelectorAll("button, input, textarea");
+          controles.forEach((el) => { el.disabled = true; });
+          ocupar(true);
+          erro.hidden = true;
+          const { error } = await supabase.rpc("gto_gmn_ocultar_unidade", {
+            p_local_id: local.id, p_ocultar: true, p_motivo: detalhe ? `${motivo}: ${detalhe}` : motivo
+          });
+          ocupar(false);
+          if (error) {
+            controles.forEach((el) => { el.disabled = false; });
+            erro.textContent = gmnErroRpc(error, "Não foi possível remover a unidade.");
+            erro.hidden = false;
+            return;
+          }
+          fechar(true);
+          await gmnAposGovernanca(`"${nome}" foi removida da rede. Para desfazer, use "Unidades removidas".`);
+        };
+      }
+
+      async function restaurarGmnUnidade(botao) {
+        const local = gmnLocalPorId(botao.dataset.id);
+        if (!local) return;
+        botao.disabled = true;
+        botao.textContent = "Restaurando…";
+        const { error } = await supabase.rpc("gto_gmn_ocultar_unidade", { p_local_id: local.id, p_ocultar: false, p_motivo: null });
+        if (error) {
+          botao.disabled = false;
+          botao.textContent = "Restaurar";
+          const status = document.querySelector("#googleActionStatus");
+          if (status) status.innerHTML = `<div class="alert error" role="alert">${escapeHtml(gmnErroRpc(error, "Não foi possível restaurar a unidade."))}</div>`;
+          return;
+        }
+        await gmnAposGovernanca(`"${local.nome_loja || "Unidade"}" voltou para a rede.`);
+      }
+
+      function gmnOcultasHtml(ocultas) {
+        if (!ocultas?.length) return "";
+        const pode = podeGovernarGoogleLocais();
+        return `
+          <details class="gmn-ocultas">
+            <summary><span class="material-symbols-outlined seta" aria-hidden="true">chevron_right</span>Unidades removidas (${fmt.format(ocultas.length)})</summary>
+            ${ocultas.map((l) => `
+              <div class="gmn-oculta">
+                <div style="min-width:0"><strong>${escapeHtml(l.nome_loja || "Unidade")}</strong>
+                  <small>${escapeHtml([l.marca, l.oculta_motivo, l.oculta_em ? `removida em ${new Date(l.oculta_em).toLocaleDateString("pt-BR")}` : ""].filter(Boolean).join(" · "))}</small></div>
+                ${pode ? `<button type="button" class="gmn-btn leve gmn-restaurar" data-id="${escapeHtml(l.id)}">Restaurar</button>` : ""}
+              </div>`).join("")}
+          </details>`;
+      }
+
+      // ---- Agentes de Inteligencia Local ----------------------------------------------------------
+      // Edge Function gmn-agentes: roda um agente para uma marca (cron toda segunda 08:00 BRT ou o
+      // botao "Rodar agora"). A lista so traz resumo/destaque; o relatorio completo e lido ao abrir.
+      const GMN_AGENTES = [
+        { id: "auditor_perfis", nome: "Auditor de Perfis", papel: "Saúde do cadastro: horários, links e dados faltantes", icone: "fact_check", tom: "brand" },
+        { id: "guardiao_reputacao", nome: "Guardião de Reputação", papel: "Sentimento das avaliações e respostas prontas", icone: "shield_person", tom: "amber" },
+        { id: "estrategista_local", nome: "Estrategista Local", papel: "Posts e ofertas locais para as próximas semanas", icone: "campaign", tom: "green" },
+        { id: "analista_performance", nome: "Analista de Performance", papel: "Rotas e visualizações da semana e plano de ação", icone: "monitoring", tom: "red" }
+      ];
+      const GMN_AGENTE_TRAVADO_MS = 10 * 60 * 1000;
+      const gmnAgentesRodando = new Set();
+      const gmnAgentesErro = new Map();
+      const gmnRelatorioCache = new Map();
+      let gmnAgenteMarca = "";
+
+      async function loadGmnAgentes() {
+        try {
+          let q = supabase
+            .from("gmn_agentes_execucoes")
+            .select("id,agente,marca,origem,status,resumo,erro,iniciado_em,concluido_em,destaque:resultado->destaque,veredito:resultado->>veredito")
+            .order("iniciado_em", { ascending: false })
+            .limit(80);
+          if (state.marca !== "Todas") q = q.eq("marca", state.marca);
+          const { data, error } = await q;
+          if (error) throw error;
+          return data || [];
+        } catch (error) {
+          console.warn("Historico dos agentes indisponivel:", error);
+          return null;
+        }
+      }
+
+      function gmnMarcaDosAgentes() {
+        if (state.marca !== "Todas") return state.marca;
+        const presentes = [...new Set((state.google?.locais || []).map((l) => l.marca).filter(Boolean))];
+        const opcoes = presentes.length ? presentes : MARCAS_GOOGLE;
+        if (!opcoes.includes(gmnAgenteMarca)) gmnAgenteMarca = opcoes[0] || "";
+        return gmnAgenteMarca;
+      }
+
+      // Proxima rodada automatica: segunda 11:00 UTC (08:00 em Brasilia), mesmo horario do cron.
+      function gmnProximaRodadaAgentes() {
+        const agora = new Date();
+        const alvo = new Date(agora);
+        alvo.setUTCHours(11, 0, 0, 0);
+        alvo.setUTCDate(alvo.getUTCDate() + ((1 - alvo.getUTCDay() + 7) % 7));
+        if (alvo <= agora) alvo.setUTCDate(alvo.getUTCDate() + 7);
+        return alvo.toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+      }
+
+      function gmnAgenteCardHtml(def, marca, podeRodar) {
+        const chave = `${def.id}|${marca}`;
+        const lista = (state.google?.agentes || []).filter((e) => e.agente === def.id && e.marca === marca);
+        const recente = lista[0];
+        const rodandoServidor = recente?.status === "executando" && Date.now() - new Date(recente.iniciado_em).getTime() < GMN_AGENTE_TRAVADO_MS;
+        const rodando = gmnAgentesRodando.has(chave) || rodandoServidor;
+        const ultima = lista.find((e) => e.status === "concluido");
+        const erroLocal = gmnAgentesErro.get(chave);
+        const erroServidor = !rodando && recente?.status === "erro" ? recente.erro : "";
+        const destaque = ultima?.destaque || null;
+        const tom = destaque?.tom || "neutro";
+        const quando = ultima ? `${ultima.origem === "agendado" ? "Automática" : "Manual"} · ${gmnTempoRelativo(ultima.concluido_em || ultima.iniciado_em)}` : "Ainda não rodou";
+        const rodape = erroLocal || erroServidor
+          ? `<small class="erro" title="${escapeHtml(erroLocal || erroServidor)}">Última tentativa falhou</small>`
+          : rodando ? `<small>Analisando os dados…</small>` : `<small title="${ultima ? escapeHtml(formatDateTime(ultima.concluido_em || ultima.iniciado_em)) : ""}">${escapeHtml(quando)}</small>`;
+        return `
+          <article class="gmn-card gmn-agente ${rodando ? "rodando" : ""}" data-agente="${def.id}" aria-busy="${rodando}">
+            <div class="gmn-agente-top">
+              <span class="gmn-kpi-icon ${def.tom}" aria-hidden="true"><span class="material-symbols-outlined">${def.icone}</span></span>
+              <div style="min-width:0"><strong>${def.nome}</strong><small>${def.papel}</small></div>
+            </div>
+            <div class="gmn-agente-metrica"><b>${escapeHtml(destaque?.valor || "—")}</b><span>${escapeHtml(destaque?.rotulo || "")}</span></div>
+            <p class="gmn-parecer ${ultima ? tom : "vazio"}"><span>${escapeHtml(ultima?.veredito || ultima?.resumo || (podeRodar ? "Rode agora para ter o primeiro diagnóstico." : "O primeiro diagnóstico sai na próxima segunda."))}</span></p>
+            <div class="gmn-agente-pe">
+              ${rodape}
+              <div class="gmn-agente-acoes">
+                <button type="button" class="gmn-btn leve gmn-agente-ver" ${ultima ? `data-exec="${escapeHtml(ultima.id)}"` : "disabled"} aria-label="Ver relatório: ${def.nome}">Relatório</button>
+                ${podeRodar ? `<button type="button" class="gmn-btn gmn-agente-rodar" ${rodando ? "disabled" : ""} aria-label="Rodar agora: ${def.nome}">
+                  <span class="material-symbols-outlined ${rodando ? "gmn-girando" : ""}" aria-hidden="true">${rodando ? "progress_activity" : "play_arrow"}</span>${rodando ? "Rodando" : "Rodar"}</button>` : ""}
+              </div>
+            </div>
+          </article>`;
+      }
+
+      function paintGmnAgentes() {
+        const alvo = document.querySelector("#gmnAgentes");
+        if (!alvo) return;
+        const marca = gmnMarcaDosAgentes();
+        const podeRodar = podeGerenciarGoogleLocais();
+        const historico = state.google?.agentes;
+        const presentes = [...new Set((state.google?.locais || []).map((l) => l.marca).filter(Boolean))];
+        const opcoesMarca = presentes.length ? presentes : MARCAS_GOOGLE;
+        alvo.innerHTML = `
+          <div class="gmn-agentes-head">
+            <div>
+              <h3>Agentes de Inteligência Local</h3>
+              <p>Rodam sozinhos toda segunda e quando você pedir${marca ? ` · ${escapeHtml(marca)}` : ""}.</p>
+            </div>
+            <div class="gmn-agentes-ctrl">
+              ${state.marca === "Todas" && opcoesMarca.length > 1 ? `<select id="gmnAgentesMarca" aria-label="Bandeira analisada pelos agentes">${opcoesMarca.map((m) => `<option value="${escapeHtml(m)}" ${m === marca ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}</select>` : ""}
+              <span class="gmn-cadencia" title="Rodada automática semanal dos 4 agentes"><span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>Próxima: ${escapeHtml(gmnProximaRodadaAgentes())}</span>
+            </div>
+          </div>
+          ${historico == null ? `<div class="alert" style="margin-top:14px">Não foi possível carregar o histórico dos agentes agora.</div>` : ""}
+          <div class="gmn-agentes">${marca ? GMN_AGENTES.map((def) => gmnAgenteCardHtml(def, marca, podeRodar)).join("") : ""}</div>`;
+
+        const seletor = alvo.querySelector("#gmnAgentesMarca");
+        if (seletor) seletor.onchange = () => { gmnAgenteMarca = seletor.value; paintGmnAgentes(); };
+        alvo.querySelectorAll(".gmn-agente").forEach((card) => {
+          const agente = card.dataset.agente;
+          const ver = card.querySelector(".gmn-agente-ver");
+          if (ver?.dataset.exec) ver.onclick = () => openGmnRelatorio(ver.dataset.exec, ver);
+          const rodar = card.querySelector(".gmn-agente-rodar");
+          if (rodar) rodar.onclick = () => rodarGmnAgente(agente, marca);
+        });
+      }
+
+      async function rodarGmnAgente(agente, marca) {
+        const chave = `${agente}|${marca}`;
+        if (gmnAgentesRodando.has(chave)) return;
+        gmnAgentesRodando.add(chave);
+        gmnAgentesErro.delete(chave);
+        paintGmnAgentes();
+        const def = GMN_AGENTES.find((a) => a.id === agente);
+        try {
+          const { data, error } = await supabase.functions.invoke("gmn-agentes", { body: { agente, marca } });
+          if (error) throw new Error(await edgeFunctionErrorMessage(error));
+          if (data?.error) throw new Error(String(data.error));
+          const exec = data.execucao;
+          gmnRelatorioCache.set(exec.id, exec);
+          const g = state.google;
+          if (g) {
+            const resumoLista = { ...exec, destaque: exec.resultado?.destaque || null, veredito: exec.resultado?.veredito || null };
+            delete resumoLista.resultado;
+            g.agentes = [resumoLista, ...(g.agentes || []).filter((e) => e.id !== exec.id)];
+          }
+          const status = document.querySelector("#googleActionStatus");
+          if (status) status.innerHTML = `<div class="alert success" role="status">${escapeHtml(def?.nome || "Agente")} concluiu a análise de ${escapeHtml(marca)}.</div>`;
+        } catch (erro) {
+          gmnAgentesErro.set(chave, erro?.message || "Não foi possível rodar o agente.");
+          const status = document.querySelector("#googleActionStatus");
+          if (status) status.innerHTML = `<div class="alert error" role="alert">${escapeHtml(def?.nome || "Agente")}: ${escapeHtml(erro?.message || "falha ao rodar.")}</div>`;
+        } finally {
+          gmnAgentesRodando.delete(chave);
+          if (state.page === "google_business") paintGmnAgentes();
+        }
+      }
+
+      // ---- Relatorio do agente (mesmo drawer lateral das unidades) ----
+      async function openGmnRelatorio(execId, origem) {
+        const drawer = document.querySelector("#gmnDrawer");
+        if (!drawer) return;
+        gmnDrawerOrigem = origem || null;
+        drawer.hidden = false;
+        drawer.innerHTML = `<div class="modal-panel" role="dialog" aria-modal="true" aria-label="Relatório do agente"><div class="modal-body"><div class="alert">Carregando relatório...</div></div></div>`;
+        drawer.onclick = (event) => { if (event.target === drawer) closeGoogleLocalDrawer(); };
+        document.removeEventListener("keydown", gmnDrawerKeydown);
+        document.addEventListener("keydown", gmnDrawerKeydown);
+
+        let exec = gmnRelatorioCache.get(execId);
+        if (!exec) {
+          const { data, error } = await supabase
+            .from("gmn_agentes_execucoes")
+            .select("id,agente,marca,origem,status,resumo,resultado,erro,modelo_ia,iniciado_em,concluido_em")
+            .eq("id", execId)
+            .maybeSingle();
+          if (drawer.hidden) return;
+          if (error || !data) {
+            drawer.innerHTML = `<div class="modal-panel" role="dialog" aria-modal="true" aria-label="Relatório do agente"><div class="modal-header"><h3 style="margin:0">Relatório</h3><button type="button" class="modal-close" aria-label="Fechar"><span class="material-symbols-outlined">close</span></button></div><div class="modal-body"><div class="alert error">${escapeHtml(error ? safeErrorMessage(error) : "Relatório não encontrado.")}</div></div></div>`;
+            drawer.querySelector(".modal-close").onclick = closeGoogleLocalDrawer;
+            return;
+          }
+          exec = data;
+          gmnRelatorioCache.set(exec.id, exec);
+        }
+        paintGmnRelatorio(exec);
+      }
+
+      function gmnVarTexto(v) {
+        if (v === null || v === undefined) return "sem base";
+        return `${v > 0 ? "+" : ""}${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+      }
+
+      function gmnSeloImpacto(valor) {
+        const mapa = { alto: ["Impacto alto", "down"], alta: ["Prioridade alta", "down"], medio: ["Impacto médio", "neutral"], media: ["Prioridade média", "neutral"], baixo: ["Impacto baixo", ""], baixa: ["Prioridade baixa", ""] };
+        const [texto, classe] = mapa[valor] || [valor || "", "neutral"];
+        return texto ? `<span class="gmn-selo ${classe}">${escapeHtml(texto)}</span>` : "";
+      }
+
+      function gmnBarrasHtml(itens, total) {
+        const maior = Math.max(1, total || 0, ...itens.map((i) => i.valor));
+        return `<div class="gmn-barras">${itens.map((i) => `<div class="gmn-barra"><span title="${escapeHtml(i.rotulo)}">${escapeHtml(i.rotulo)}</span><b>${fmt.format(i.valor)}</b><i style="--w:${Math.max(4, Math.round((i.valor / maior) * 100))}%"></i></div>`).join("")}</div>`;
+      }
+
+      function gmnRelAuditor(r) {
+        const d = r.distribuicao || {};
+        const unidades = r.unidades || [];
+        const fotosForaDoScore = (r.criterios || []).some((c) => !c.avaliado);
+        return `
+          <div class="gmn-rel-num">
+            <div><span>Score médio</span><b>${escapeHtml(String(r.score_medio ?? "—"))}</b><small>de 100</small></div>
+            <div><span>Unidades críticas</span><b>${fmt.format(d.critico || 0)}</b><small>abaixo de 70</small></div>
+            <div><span>Boas</span><b>${fmt.format(d.bom || 0)}</b><small>70 a 89</small></div>
+            <div><span>Ótimas</span><b>${fmt.format(d.otimo || 0)}</b><small>90 ou mais</small></div>
+          </div>
+          ${(r.prioridades || []).length ? `<section><h5>O que corrigir primeiro</h5><ol class="gmn-rel-lista">${r.prioridades.map((p) => `
+            <li class="gmn-rel-item"><div class="linha"><strong>${escapeHtml(p.titulo)}</strong>${gmnSeloImpacto(p.impacto)}</div>
+              <span>${escapeHtml(p.acao)}</span><span class="muted">${escapeHtml(p.motivo)}${p.unidades ? ` · ${fmt.format(p.unidades)} unidade(s)` : ""}</span></li>`).join("")}</ol></section>` : ""}
+          ${(r.lacunas || []).length ? `<section><h5>Lacunas por critério</h5>${gmnBarrasHtml(r.lacunas.map((l) => ({ rotulo: l.criterio, valor: l.unidades })), unidades.length)}
+            ${fotosForaDoScore ? `<p class="muted" style="margin:8px 0 0;font-size:12px">Fotos ficaram fora do score: o Google ainda não devolveu as fotos das unidades.</p>` : ""}</section>` : ""}
+          ${unidades.length ? `<section><h5>Unidades com menor score</h5><ul class="gmn-rel-lista">${unidades.filter((u) => u.score < 100).slice(0, 15).map((u) => `
+            <li class="gmn-rel-item"><div class="linha"><strong>${escapeHtml(u.nome)}</strong><span class="gmn-selo ${u.score < 70 ? "down" : u.score < 90 ? "neutral" : ""}">${u.score}/100</span></div>
+              <span class="muted">${escapeHtml([u.cidade, u.faltando?.length ? `Falta: ${u.faltando.join(", ")}` : ""].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul></section>` : ""}`;
+      }
+
+      function gmnRelGuardiao(r) {
+        const s = r.sentimentos || {};
+        const classificados = (s.positivo || 0) + (s.neutro || 0) + (s.negativo || 0);
+        const pct = (n) => (classificados ? Math.round((n / classificados) * 100) : 0);
+        const podeResponder = GMN_CARGOS_RESPOSTA.includes(state.perfil?.cargo);
+        return `
+          <div class="gmn-rel-num">
+            <div><span>Comentários (30 dias)</span><b>${fmt.format(r.total_comentarios || 0)}</b></div>
+            <div><span>Nota no período</span><b>${r.nota_media_periodo ? Number(r.nota_media_periodo).toLocaleString("pt-BR") : "—"}</b><small>de 5</small></div>
+            <div><span>Sem resposta</span><b>${fmt.format(r.pendentes_total || 0)}</b></div>
+            <div><span>Queixas de preço</span><b>${fmt.format(r.reclamacoes_preco || 0)}</b></div>
+          </div>
+          ${classificados ? `<section><h5>Sentimento</h5>
+            <div class="gmn-sentimento" role="img" aria-label="${pct(s.positivo)}% positivo, ${pct(s.neutro)}% neutro, ${pct(s.negativo)}% negativo">
+              <i style="width:${pct(s.positivo)}%;background:#00a86b"></i><i style="width:${pct(s.neutro)}%;background:#9aa3b5"></i><i style="width:${pct(s.negativo)}%;background:#ba1a1a"></i></div>
+            <div class="gmn-legenda"><span style="--c:#00a86b">Positivo ${pct(s.positivo)}%</span><span style="--c:#9aa3b5">Neutro ${pct(s.neutro)}%</span><span style="--c:#ba1a1a">Negativo ${pct(s.negativo)}%</span></div></section>` : ""}
+          ${(r.alertas || []).length ? `<section><h5>Alertas</h5><ul class="gmn-rel-lista">${r.alertas.map((a) => `<li class="gmn-rel-item"><strong>${escapeHtml(a.titulo)}</strong><span>${escapeHtml(a.detalhe)}</span></li>`).join("")}</ul></section>` : ""}
+          ${(r.queixas || []).length ? `<section><h5>O que motiva as críticas</h5>${gmnBarrasHtml(r.queixas.map((q) => ({ rotulo: q.categoria, valor: q.negativos })))}</section>` : ""}
+          <section><h5>Respostas sugeridas</h5>${(r.rascunhos || []).length ? `<ul class="gmn-rel-lista">${r.rascunhos.map((x) => `
+            <li class="gmn-rel-item gmn-rascunho" data-review="${escapeHtml(x.review_id)}">
+              <div class="linha"><strong>${escapeHtml(x.loja || "Unidade")}</strong>${gmnEstrelasHtml(x.nota)}</div>
+              ${x.comentario ? `<blockquote>"${escapeHtml(x.comentario)}"</blockquote>` : `<blockquote>Avaliação sem comentário.</blockquote>`}
+              <textarea maxlength="4000" aria-label="Resposta para a avaliação de ${escapeHtml(x.loja || "unidade")}">${escapeHtml(x.resposta)}</textarea>
+              <div class="gmn-rel-acoes">
+                <button type="button" class="gmn-btn leve gmn-copiar">Copiar</button>
+                ${podeResponder ? `<button type="button" class="gmn-btn gmn-publicar">Responder no Google</button>` : ""}
+                <span class="gmn-reply-erro" role="status"></span>
+              </div>
+            </li>`).join("")}</ul>` : `<p class="muted" style="margin:0;font-size:13px">Nenhuma avaliação aguardando resposta.</p>`}</section>`;
+      }
+
+      const GMN_CTA = { SAIBA_MAIS: "Saiba mais", COMO_CHEGAR: "Como chegar", LIGAR: "Ligar", COMPRAR: "Comprar" };
+      const GMN_TIPO_POST = { novidade: "Novidade", oferta: "Oferta", evento: "Evento" };
+
+      function gmnDataCurta(iso) {
+        const [a, m, d] = String(iso || "").split("-");
+        return d && m ? `${d}/${m}` : String(iso || "");
+      }
+
+      function gmnRelEstrategista(r) {
+        return `
+          ${(r.posts || []).length ? `<section><h5>Posts prontos para o Google</h5><ul class="gmn-rel-lista">${r.posts.map((p) => `
+            <li class="gmn-rel-item">
+              <div class="linha"><strong>${escapeHtml(p.titulo)}</strong><span class="gmn-selo neutral">${escapeHtml(gmnDataCurta(p.data_sugerida))}</span></div>
+              <div class="gmn-tags"><span class="gmn-selo">${escapeHtml(GMN_TIPO_POST[p.tipo] || p.tipo || "")}</span>${p.ocasiao ? `<span class="gmn-selo neutral">${escapeHtml(p.ocasiao)}</span>` : ""}${(p.cidades || []).map((c) => `<span class="gmn-selo neutral">${escapeHtml(c)}</span>`).join("")}</div>
+              <p class="gmn-post-texto">${escapeHtml(p.texto)}</p>
+              <div class="gmn-rel-acoes"><button type="button" class="gmn-btn leve gmn-copiar" data-texto="${escapeHtml(p.texto)}">Copiar texto</button><span class="muted">Botão: ${escapeHtml(GMN_CTA[p.cta] || p.cta || "—")}</span><span class="gmn-reply-erro" role="status"></span></div>
+            </li>`).join("")}</ul>
+            <p class="muted" style="margin:8px 0 0;font-size:12px">Troque os marcadores entre colchetes ([X%], [R$ X], [produto]) pelos valores reais antes de publicar.</p></section>` : ""}
+          ${(r.ofertas || []).length ? `<section><h5>Ideias de ação local</h5><ul class="gmn-rel-lista">${r.ofertas.map((o) => `<li class="gmn-rel-item"><strong>${escapeHtml(o.ideia)}</strong><span class="muted">${escapeHtml(o.justificativa)}</span></li>`).join("")}</ul></section>` : ""}
+          ${(r.datas_comerciais || []).length ? `<section><h5>Datas no radar</h5><div class="gmn-tags">${r.datas_comerciais.map((d) => `<span class="gmn-selo neutral">${escapeHtml(d.nome)} · ${escapeHtml(gmnDataCurta(d.data))}</span>`).join("")}</div></section>` : ""}`;
+      }
+
+      function gmnRelAnalista(r) {
+        const a = r.atual || {};
+        const b = r.anterior || {};
+        const v = r.variacoes || {};
+        const bloco = (rotulo, chave) => `<div><span>${rotulo}</span><b>${fmt.format(a[chave] || 0)}</b><small>${gmnVarTexto(v[chave])} · antes ${fmt.format(b[chave] || 0)}</small></div>`;
+        const janela = r.janela ? `${gmnDataCurta(r.janela.inicio)} a ${gmnDataCurta(r.janela.fim)}` : "";
+        const lojaHtml = (l) => `<li class="gmn-rel-item"><div class="linha"><strong>${escapeHtml(l.nome)}</strong><span class="gmn-selo ${l.delta_rotas < 0 ? "down" : ""}">${l.delta_rotas > 0 ? "+" : ""}${fmt.format(l.delta_rotas)} rotas</span></div>
+          <span class="muted">${fmt.format(l.rotas)} rotas (antes ${fmt.format(l.rotas_antes)}) · ${fmt.format(l.visualizacoes)} visualizações (${gmnVarTexto(l.visualizacoes_var)})</span></li>`;
+        return `
+          ${janela ? `<p class="muted" style="margin:0;font-size:12px">Semana de ${escapeHtml(janela)} comparada aos 7 dias anteriores. O Google publica as métricas com alguns dias de atraso.</p>` : ""}
+          <div class="gmn-rel-num">${bloco("Visualizações", "visualizacoes")}${bloco("Pedidos de rota", "rotas")}${bloco("Cliques no site", "cliques_site")}${bloco("Ligações", "ligacoes")}</div>
+          ${(r.plano || []).length ? `<section><h5>Plano da semana</h5><ol class="gmn-rel-lista">${r.plano.map((p) => `
+            <li class="gmn-rel-item"><div class="linha"><strong>${escapeHtml(p.acao)}</strong>${gmnSeloImpacto(p.prioridade)}</div>
+              <span class="muted">${escapeHtml(p.motivo)}${p.dia_sugerido ? ` · ${escapeHtml(p.dia_sugerido)}` : ""}</span>
+              ${(p.unidades || []).length ? `<div class="gmn-tags">${p.unidades.map((u) => `<span class="gmn-selo neutral">${escapeHtml(u)}</span>`).join("")}</div>` : ""}</li>`).join("")}</ol></section>` : ""}
+          ${(r.quedas || []).length ? `<section><h5>Maiores quedas</h5><ul class="gmn-rel-lista">${r.quedas.map(lojaHtml).join("")}</ul></section>` : ""}
+          ${(r.altas || []).length ? `<section><h5>Maiores altas</h5><ul class="gmn-rel-lista">${r.altas.map(lojaHtml).join("")}</ul></section>` : ""}
+          ${(r.lojas_sem_dados || []).length ? `<section><h5>Sem dados na semana</h5><div class="gmn-tags">${r.lojas_sem_dados.map((n) => `<span class="gmn-selo neutral">${escapeHtml(n)}</span>`).join("")}</div></section>` : ""}`;
+      }
+
+      function paintGmnRelatorio(exec) {
+        const drawer = document.querySelector("#gmnDrawer");
+        if (!drawer || drawer.hidden) return;
+        const def = GMN_AGENTES.find((a) => a.id === exec.agente) || { nome: "Agente", icone: "smart_toy", tom: "brand" };
+        const r = exec.resultado || {};
+        const corpo = r.sem_dados ? "" : {
+          auditor_perfis: gmnRelAuditor,
+          guardiao_reputacao: gmnRelGuardiao,
+          estrategista_local: gmnRelEstrategista,
+          analista_performance: gmnRelAnalista
+        }[exec.agente]?.(r) || "";
+        const quando = exec.concluido_em || exec.iniciado_em;
+        drawer.setAttribute("style", gmnTokens(exec.marca));
+        drawer.innerHTML = `
+          <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="gmnRelTitulo">
+            <div class="modal-header">
+              <div style="display:flex;gap:12px;align-items:center;min-width:0">
+                <span class="gmn-kpi-icon ${def.tom}" aria-hidden="true"><span class="material-symbols-outlined">${def.icone}</span></span>
+                <div style="min-width:0"><h3 id="gmnRelTitulo" style="margin:0">${escapeHtml(def.nome)}</h3>
+                  <p class="muted" style="margin:2px 0 0;font-size:12px">${escapeHtml(exec.marca)} · ${escapeHtml(formatDateTime(quando))}</p></div>
+              </div>
+              <button type="button" class="modal-close" aria-label="Fechar"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-body gmn-rel">
+              <div class="gmn-rel-meta">
+                <span class="gmn-selo neutral">${exec.origem === "agendado" ? "Rodada automática" : "Rodada manual"}</span>
+                ${exec.modelo_ia ? `<span class="gmn-selo neutral" title="Modelo de IA usado no texto; os números são calculados direto dos dados">${escapeHtml(exec.modelo_ia)}</span>` : ""}
+              </div>
+              <p class="gmn-rel-resumo">${escapeHtml(exec.resumo || r.veredito || "")}</p>
+              ${corpo}
+            </div>
+          </div>`;
+        drawer.querySelector(".modal-close").onclick = closeGoogleLocalDrawer;
+        drawer.querySelector(".modal-close").focus();
+
+        drawer.querySelectorAll(".gmn-copiar").forEach((botao) => {
+          botao.onclick = async () => {
+            const item = botao.closest(".gmn-rel-item");
+            const texto = botao.dataset.texto ?? item?.querySelector("textarea")?.value ?? "";
+            const aviso = item?.querySelector(".gmn-reply-erro");
+            try {
+              await navigator.clipboard.writeText(texto);
+              if (aviso) { aviso.style.color = "#00714d"; aviso.textContent = "Copiado."; }
+            } catch (_) {
+              if (aviso) { aviso.style.color = ""; aviso.textContent = "Não foi possível copiar; selecione o texto manualmente."; }
+            }
+          };
+        });
+        drawer.querySelectorAll(".gmn-publicar").forEach((botao) => {
+          botao.onclick = async () => {
+            const item = botao.closest(".gmn-rascunho");
+            const campo = item.querySelector("textarea");
+            const aviso = item.querySelector(".gmn-reply-erro");
+            const texto = campo.value.trim();
+            if (!texto) { campo.focus(); return; }
+            const controles = item.querySelectorAll("button, textarea");
+            controles.forEach((el) => { el.disabled = true; });
+            aviso.style.color = "";
+            aviso.textContent = "Publicando…";
+            const { data, error } = await supabase.functions.invoke("google-gbp-review-reply", { body: { review_id: item.dataset.review, texto } });
+            if (error || data?.error) {
+              controles.forEach((el) => { el.disabled = false; });
+              aviso.textContent = error ? await edgeFunctionErrorMessage(error) : String(data.error);
+              return;
+            }
+            item.querySelector(".gmn-rel-acoes").innerHTML = `<span class="gmn-selo">Publicada no Google</span>`;
+            const rascunho = (exec.resultado?.rascunhos || []).find((x) => x.review_id === item.dataset.review);
+            if (rascunho) rascunho.resposta = texto;
+          };
+        });
       }
 
       function googleLocalStatus(status) {
@@ -8944,6 +9643,7 @@
         if (drawer) {
           drawer.hidden = true;
           drawer.innerHTML = "";
+          drawer.removeAttribute("style");
         }
         document.removeEventListener("keydown", gmnDrawerKeydown);
         if (gmnDrawerOrigem?.isConnected) gmnDrawerOrigem.focus();
