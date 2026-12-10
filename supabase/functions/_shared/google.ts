@@ -260,10 +260,28 @@ function formatEndereco(address: JsonRecord | undefined) {
 // Grava (upsert por marca+location_id) os locais devolvidos pelo Google para uma conta.
 export async function salvarLocais(conta: { id: string; marca: string }, locations: JsonRecord[]) {
   const agora = new Date().toISOString();
+  const supabase = getAdminClient();
+
+  // Unidades transferidas de bandeira no GTO Insights ficam gravadas com outra marca. Reusa a marca
+  // ja salva para nao recriar a loja na marca da conta (o conflito do upsert e marca+location_id).
+  const marcaSalva = new Map<string, string>();
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await supabase
+      .from("integracao_google_locais")
+      .select("location_id,marca")
+      .eq("integracao_id", conta.id)
+      .range(de, de + 999);
+    if (error) throw error;
+    for (const row of data || []) {
+      if (!marcaSalva.has(row.location_id) || row.marca !== conta.marca) marcaSalva.set(row.location_id, row.marca);
+    }
+    if (!data || data.length < 1000) break;
+  }
+
   // deno-lint-ignore no-explicit-any
   const rows = locations.filter((location: any) => location.name).map((location: any) => ({
     integracao_id: conta.id,
-    marca: conta.marca,
+    marca: marcaSalva.get(String(location.name)) || conta.marca,
     location_id: String(location.name),
     nome_loja: location.title || null,
     endereco_completo: formatEndereco(location.storefrontAddress),
@@ -281,7 +299,6 @@ export async function salvarLocais(conta: { id: string; marca: string }, locatio
 
   if (!rows.length) return 0;
 
-  const supabase = getAdminClient();
   const LOTE = 200;
   for (let i = 0; i < rows.length; i += LOTE) {
     const { error } = await supabase

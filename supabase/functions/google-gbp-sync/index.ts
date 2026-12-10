@@ -29,6 +29,7 @@ type Integracao = {
 
 type Local = {
   id: string;
+  marca: string;
   location_id: string;
   nome_loja: string | null;
   avaliacoes_sincronizadas_em: string | null;
@@ -102,8 +103,10 @@ async function syncLocais(integracao: Integracao, accessToken: string, warnings:
   const supabase = getAdminClient();
   const { data: locais, error } = await supabase
     .from("integracao_google_locais")
-    .select("id,location_id,nome_loja,avaliacoes_sincronizadas_em")
-    .eq("integracao_id", integracao.id);
+    .select("id,marca,location_id,nome_loja,avaliacoes_sincronizadas_em")
+    .eq("integracao_id", integracao.id)
+    // Unidades removidas da rede no GTO Insights nao gastam cota do Google.
+    .eq("oculta", false);
   if (error) throw error;
 
   return { locais: (locais || []) as Local[], locaisImportados };
@@ -171,7 +174,8 @@ async function syncReviews(integracao: Integracao, local: Local, accessToken: st
       const avaliacoes = novas.map((review: any) => ({
         integracao_id: integracao.id,
         local_id: local.id,
-        marca: integracao.marca,
+        // A marca e a da unidade (pode ter sido transferida), nao a da conta Google.
+        marca: local.marca,
         review_id: String(review.reviewId),
         autor_nome: review.reviewer?.displayName || null,
         autor_foto_url: review.reviewer?.profilePhotoUrl || null,
@@ -194,7 +198,7 @@ async function syncReviews(integracao: Integracao, local: Local, accessToken: st
       const espelho = novas.map((review: any) => ({
         source: "google_business",
         external_id: String(review.reviewId),
-        marca: integracao.marca,
+        marca: local.marca,
         local_id: local.id,
         store_id: local.location_id,
         branch_name: local.nome_loja,
@@ -295,7 +299,7 @@ async function syncMetricas(integracao: Integracao, local: Local, accessToken: s
 
   const rows = [...porData.entries()].map(([dataReferencia, valores]) => ({
     local_id: local.id,
-    marca: integracao.marca,
+    marca: local.marca,
     data_referencia: dataReferencia,
     ...valores,
     payload_bruto: { origem: "businessprofileperformance", metrics: DAILY_METRICS },
@@ -347,7 +351,7 @@ async function syncFotos(integracao: Integracao, local: Local, accessToken: stri
     .filter((item) => item.name)
     .map((item) => ({
       local_id: local.id,
-      marca: integracao.marca,
+      marca: local.marca,
       media_id: String(item.name),
       url: item.googleUrl || item.thumbnailUrl || item.sourceUrl || null,
       // O Google so preenche `attribution` em midia enviada por clientes.
@@ -372,24 +376,25 @@ async function refreshStageResumo(marcas: string[]) {
   const uniqueMarcas = [...new Set(marcas)].filter(Boolean);
   const today = new Date().toISOString().slice(0, 10);
 
-  for (const marca of uniqueMarcas) {
-    // So unidades de contas confirmadas entram no resumo do Dashboard (contas em revisao ou
-    // ignoradas tambem tem lojas gravadas, mas nao pertencem necessariamente a marca).
-    const { data: contas, error: contasError } = await supabase
-      .from("integracao_google_contas")
-      .select("id")
-      .eq("marca", marca)
-      .eq("conta_confirmada", true)
-      .eq("ignorada", false)
-      .eq("ativo", true);
-    if (contasError) throw contasError;
-    const contaIds = (contas || []).map((c: { id: string }) => c.id);
-    if (!contaIds.length) continue;
+  // So unidades de contas confirmadas entram no resumo do Dashboard (contas em revisao ou
+  // ignoradas tambem tem lojas gravadas, mas nao pertencem necessariamente a rede). A conta pode
+  // ser de qualquer marca: unidades transferidas de bandeira continuam na conta de origem.
+  const { data: contas, error: contasError } = await supabase
+    .from("integracao_google_contas")
+    .select("id")
+    .eq("conta_confirmada", true)
+    .eq("ignorada", false)
+    .eq("ativo", true);
+  if (contasError) throw contasError;
+  const contaIds = (contas || []).map((c: { id: string }) => c.id);
+  if (!contaIds.length) return;
 
+  for (const marca of uniqueMarcas) {
     const { data: locais, error } = await supabase
       .from("integracao_google_locais")
       .select("id,location_id,nome_loja,nota_media")
       .eq("marca", marca)
+      .eq("oculta", false)
       .in("integracao_id", contaIds);
     if (error) throw error;
     if (!locais?.length) continue;
@@ -516,6 +521,7 @@ Deno.serve(withCors(async (req) => {
           result.metricasImportadas += await syncMetricas(integracao, local, accessToken, warnings, estadoCota);
           result.fotosImportadas += await syncFotos(integracao, local, accessToken, warnings, estadoCota);
         }
+        locais.forEach((local) => syncedMarcas.push(local.marca));
 
         await supabase
           .from("integracao_google_contas")
