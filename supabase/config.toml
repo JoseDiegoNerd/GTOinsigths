@@ -428,3 +428,8 @@ verify_jwt = false
 # chama so com x-cron-secret. No modo manual a funcao valida JWT, MFA (aal2), cargo e marca.
 [functions.gmn-agentes]
 verify_jwt = false
+
+# Sincronizacao diaria do Google Meu Negocio pelo pg_cron (x-cron-secret, sem JWT). No modo botao a
+# funcao valida o JWT e o cargo Admin/Gestor internamente.
+[functions.google-gbp-sync]
+verify_jwt = false

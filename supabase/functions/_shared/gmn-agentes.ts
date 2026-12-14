@@ -106,7 +106,7 @@ async function carregarUnidades(marca: string): Promise<Unidade[]> {
   const contaIds = (contas || []).map((c: { id: string }) => c.id);
   if (!contaIds.length) return [];
 
-  return await buscarTudo<Unidade>((de, ate) =>
+  const unidades = await buscarTudo<Unidade>((de, ate) =>
     supabase
       .from("integracao_google_locais")
       .select(
@@ -118,6 +118,22 @@ async function carregarUnidades(marca: string): Promise<Unidade[]> {
       .order("id")
       .range(de, ate)
   );
+  // O Google as vezes devolve a UF por extenso ("Distrito Federal"): padroniza na sigla.
+  return unidades.map((u) => ({ ...u, uf: siglaUf(u.uf) }));
+}
+
+const UF_POR_NOME: Record<string, string> = {
+  ACRE: "AC", ALAGOAS: "AL", AMAPA: "AP", AMAZONAS: "AM", BAHIA: "BA", CEARA: "CE", "DISTRITO FEDERAL": "DF",
+  "ESPIRITO SANTO": "ES", GOIAS: "GO", MARANHAO: "MA", "MATO GROSSO": "MT", "MATO GROSSO DO SUL": "MS",
+  "MINAS GERAIS": "MG", PARA: "PA", PARAIBA: "PB", PARANA: "PR", PERNAMBUCO: "PE", PIAUI: "PI",
+  "RIO DE JANEIRO": "RJ", "RIO GRANDE DO NORTE": "RN", "RIO GRANDE DO SUL": "RS", RONDONIA: "RO",
+  RORAIMA: "RR", "SANTA CATARINA": "SC", "SAO PAULO": "SP", SERGIPE: "SE", TOCANTINS: "TO",
+};
+
+function siglaUf(uf: string | null) {
+  if (!uf) return uf;
+  const chave = uf.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase().trim();
+  return UF_POR_NOME[chave] || uf.trim().toUpperCase();
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -211,7 +227,7 @@ const SCHEMA_AUDITOR: SchemaIa = {
   required: ["resumo", "prioridades"],
 };
 
-async function auditorPerfis(marca: string): Promise<ResultadoAgente> {
+async function auditorPerfis(marca: string, prazoIa?: number): Promise<ResultadoAgente> {
   const unidades = await carregarUnidades(marca);
   const abertas = unidades.filter(estaAberta);
   if (!abertas.length) {
@@ -284,6 +300,7 @@ async function auditorPerfis(marca: string): Promise<ResultadoAgente> {
   }
 
   const { dados, modelo } = await gerarJsonIa<{ resumo: string; prioridades: unknown[] }>({
+    prazo: prazoIa,
     instrucao: INSTRUCAO_AUDITOR,
     temperatura: 0.2,
     schema: SCHEMA_AUDITOR,
@@ -354,7 +371,7 @@ const ROTULO_CATEGORIA: Record<string, string> = {
   outro: "Outros",
 };
 
-async function guardiaoReputacao(marca: string): Promise<ResultadoAgente> {
+async function guardiaoReputacao(marca: string, prazoIa?: number): Promise<ResultadoAgente> {
   const supabase = getAdminClient();
   const unidades = await carregarUnidades(marca);
   if (!unidades.length) return semDados("Nenhuma unidade da marca para analisar.", "Sentimento positivo");
@@ -362,7 +379,7 @@ async function guardiaoReputacao(marca: string): Promise<ResultadoAgente> {
   const nomePorId = new Map(unidades.map((u) => [u.id, nomeUnidade(u)]));
 
   // Classifica o que ainda nao foi classificado antes de agregar (falha da IA nao derruba o agente).
-  const classificacao = await classificarPendentes([marca], 25).catch((erro) => {
+  const classificacao = await classificarPendentes([marca], 10).catch((erro) => {
     console.error("Guardiao: falha ao classificar pendentes", erro);
     return null;
   });
@@ -462,6 +479,7 @@ async function guardiaoReputacao(marca: string): Promise<ResultadoAgente> {
     .map((c) => ({ loja: nomePorId.get(c.local_id) || "", nota: c.rating, texto: cortar(c.content, 300) }));
 
   const { dados, modelo } = await gerarJsonIa<{ resumo: string; alertas: { titulo: string; detalhe: string }[]; rascunhos: { id: string; resposta: string }[] }>({
+    prazo: prazoIa,
     instrucao: INSTRUCAO_GUARDIAO,
     temperatura: 0.4,
     schema: SCHEMA_GUARDIAO,
@@ -595,7 +613,7 @@ const SCHEMA_ESTRATEGISTA: SchemaIa = {
   required: ["resumo", "posts", "ofertas"],
 };
 
-async function estrategistaLocal(marca: string): Promise<ResultadoAgente> {
+async function estrategistaLocal(marca: string, prazoIa?: number): Promise<ResultadoAgente> {
   const unidades = (await carregarUnidades(marca)).filter(estaAberta);
   if (!unidades.length) return semDados("Nenhuma unidade ativa para planejar conteúdo.", "Posts sugeridos");
 
@@ -636,6 +654,7 @@ async function estrategistaLocal(marca: string): Promise<ResultadoAgente> {
     .slice(0, 3);
 
   const { dados, modelo } = await gerarJsonIa<{ resumo: string; posts: { data_sugerida: string }[]; ofertas: unknown[] }>({
+    prazo: prazoIa,
     instrucao: INSTRUCAO_ESTRATEGISTA,
     temperatura: 0.7,
     schema: SCHEMA_ESTRATEGISTA,
@@ -734,7 +753,7 @@ function acumular(t: Totais, m: Metrica) {
 
 const BASE_MINIMA_PERCENTUAL = 10;
 
-async function analistaPerformance(marca: string): Promise<ResultadoAgente> {
+async function analistaPerformance(marca: string, prazoIa?: number): Promise<ResultadoAgente> {
   const supabase = getAdminClient();
   const unidades = await carregarUnidades(marca);
   if (!unidades.length) return semDados("Nenhuma unidade da marca para analisar.", "Pedidos de rota");
@@ -823,6 +842,7 @@ async function analistaPerformance(marca: string): Promise<ResultadoAgente> {
   };
 
   const { dados, modelo } = await gerarJsonIa<{ resumo: string; plano: unknown[] }>({
+    prazo: prazoIa,
     instrucao: INSTRUCAO_ANALISTA,
     temperatura: 0.3,
     schema: SCHEMA_ANALISTA,
@@ -846,6 +866,28 @@ async function analistaPerformance(marca: string): Promise<ResultadoAgente> {
 
 // ------------------------------------------------------------------------------------------------
 
+// Minuta de resposta para UMA avaliacao (botao Responder da pagina), com as mesmas regras de tom do
+// Guardiao. Usada quando a avaliacao nao entrou nos rascunhos da ultima rodada semanal.
+const INSTRUCAO_MINUTA = `Você é o Guardião de Reputação de uma rede de lojas de varejo e escreve a resposta pública da loja a uma avaliação do Google.
+Devolva só o campo "resposta".
+Como escrever a resposta:
+- Em nome da loja, cordial, em primeira pessoa do plural, de 1 a 3 frases, no máximo 350 caracteres.
+- Nota 4 ou 5: agradeça de forma específica ao que o cliente elogiou e convide a voltar.
+- Nota 3 ou menos: agradeça o retorno, reconheça o problema citado sem discutir, e convide o cliente a falar com a gerência da loja para resolver. Não prometa reembolso, desconto ou brinde.
+- Sem texto do cliente: agradeça a avaliação de forma breve.
+- Não use o nome do cliente, emojis, hashtags nem links.
+${REGRAS_GERAIS}`;
+
+export async function rascunharResposta(avaliacao: { loja: string; nota: number | null; texto: string | null }) {
+  const { dados, modelo } = await gerarJsonIa<{ resposta: string }>({
+    instrucao: INSTRUCAO_MINUTA,
+    temperatura: 0.4,
+    schema: { type: "OBJECT", properties: { resposta: { type: "STRING" } }, required: ["resposta"] },
+    entrada: { loja: avaliacao.loja, nota: avaliacao.nota, texto_do_cliente: cortar(avaliacao.texto, 1500) },
+  });
+  return { resposta: cortar(dados.resposta, 350), modelo };
+}
+
 function semDados(mensagem: string, rotulo: string): ResultadoAgente {
   return {
     resumo: mensagem,
@@ -854,15 +896,17 @@ function semDados(mensagem: string, rotulo: string): ResultadoAgente {
   };
 }
 
-export async function executarAgente(agente: Agente, marca: string): Promise<ResultadoAgente> {
+// prazo: momento limite para a resposta da IA, deixando folga para gravar o resultado antes do
+// limite de tempo da Edge Function.
+export async function executarAgente(agente: Agente, marca: string, prazo?: number): Promise<ResultadoAgente> {
   switch (agente) {
     case "auditor_perfis":
-      return await auditorPerfis(marca);
+      return await auditorPerfis(marca, prazo);
     case "guardiao_reputacao":
-      return await guardiaoReputacao(marca);
+      return await guardiaoReputacao(marca, prazo);
     case "estrategista_local":
-      return await estrategistaLocal(marca);
+      return await estrategistaLocal(marca, prazo);
     case "analista_performance":
-      return await analistaPerformance(marca);
+      return await analistaPerformance(marca, prazo);
   }
 }
