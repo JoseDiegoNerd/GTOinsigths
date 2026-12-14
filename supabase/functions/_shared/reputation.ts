@@ -77,6 +77,8 @@ export async function classificarTexto(texto: string): Promise<{ classificacao: 
         "x-goog-api-key": getRequiredEnv("GEMINI_API_KEY"),
       },
       body: JSON.stringify(corpo),
+      // Uma classificacao nao pode prender a sincronizacao ou o agente que a chamou.
+      signal: AbortSignal.timeout(20_000),
     });
 
     if (resposta.ok) {

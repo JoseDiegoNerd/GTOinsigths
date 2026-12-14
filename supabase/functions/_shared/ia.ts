@@ -44,7 +44,10 @@ export async function gerarJsonIa<T>(opcoes: {
   entrada: unknown;
   schema: SchemaIa;
   temperatura?: number;
+  // Momento (Date.now()) ate o qual a resposta precisa chegar; padrao: 110s a partir de agora.
+  prazo?: number;
 }): Promise<{ dados: T; modelo: string }> {
+  const prazo = opcoes.prazo ?? Date.now() + 110_000;
   const modelo = modeloIa();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
   const corpo = {
@@ -57,19 +60,33 @@ export async function gerarJsonIa<T>(opcoes: {
       temperature: opcoes.temperatura ?? 0.3,
       responseMimeType: "application/json",
       responseSchema: opcoes.schema,
-    },
+      // Saida estruturada nao precisa de raciocinio longo; "low" corta bastante a latencia.
+      thinkingConfig: { thinkingLevel: "low" },
+    } as Record<string, unknown>,
   };
 
   let esperaTotal = 0;
   for (let tentativa = 1; ; tentativa++) {
-    const resposta = await fetch(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-goog-api-key": getRequiredEnv("GEMINI_API_KEY"),
-      },
-      body: JSON.stringify(corpo),
-    });
+    const restante = prazo - Date.now();
+    if (restante < 8000) throw new Error("A IA demorou demais para responder. Tente rodar de novo em alguns minutos.");
+    const inicio = Date.now();
+    let resposta: Response;
+    try {
+      resposta = await fetch(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": getRequiredEnv("GEMINI_API_KEY"),
+        },
+        body: JSON.stringify(corpo),
+        signal: AbortSignal.timeout(Math.min(70_000, restante - 3000)),
+      });
+    } catch (erro) {
+      console.error("Gemini sem resposta", modelo, tentativa, Date.now() - inicio, "ms", erro);
+      if (tentativa >= MAX_TENTATIVAS) throw new Error("A IA demorou demais para responder. Tente rodar de novo em alguns minutos.");
+      continue;
+    }
+    console.log("Gemini", modelo, "tentativa", tentativa, "HTTP", resposta.status, Date.now() - inicio, "ms");
 
     if (resposta.ok) {
       const dados = await resposta.json();
@@ -84,10 +101,17 @@ export async function gerarJsonIa<T>(opcoes: {
     }
 
     const detalhe = await resposta.text().catch(() => "");
+    // Modelo que nao aceita thinkingLevel: tira a configuracao e tenta de novo na hora.
+    const generationConfig = corpo.generationConfig as Record<string, unknown>;
+    if (resposta.status === 400 && generationConfig.thinkingConfig && /thinking/i.test(detalhe)) {
+      console.warn("Gemini recusou thinkingConfig; repetindo sem ele.", detalhe.slice(0, 300));
+      delete generationConfig.thinkingConfig;
+      continue;
+    }
     const { espera, diaria } = analisarErroGemini(detalhe);
     const reenviavel = (resposta.status === 429 && !diaria) || resposta.status >= 500;
     const atraso = Math.max(espera, ATRASO_BASE_MS * 2 ** (tentativa - 1)) + Math.random() * 1000;
-    if (!reenviavel || tentativa >= MAX_TENTATIVAS || esperaTotal + atraso > ESPERA_MAXIMA_TOTAL_MS) {
+    if (!reenviavel || tentativa >= MAX_TENTATIVAS || esperaTotal + atraso > ESPERA_MAXIMA_TOTAL_MS || Date.now() + atraso > prazo - 15_000) {
       console.error("Falha Gemini", resposta.status, detalhe.slice(0, 800));
       if (resposta.status === 429) {
         throw new Error(diaria

@@ -22,7 +22,9 @@ import { modeloIa } from "../_shared/ia.ts";
 const MARCAS = ["Tesoura de Ouro", "Magazine da Economia", "Free Center Calçados"];
 const CARGOS_PERMITIDOS = ["Admin", "Gestor", "Coordenador"];
 // Uma rodada "executando" ha mais que isso e considerada travada (timeout da funcao) e nao bloqueia.
-const JANELA_EM_ANDAMENTO_MS = 10 * 60 * 1000;
+const JANELA_EM_ANDAMENTO_MS = 4 * 60 * 1000;
+// Limite da Edge Function e 150s: a IA precisa responder ate 125s para sobrar tempo de gravar.
+const PRAZO_IA_MS = 125_000;
 
 function comparaSegura(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -35,6 +37,7 @@ Deno.serve(withCors(async (req) => {
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
 
   const supabase = getAdminClient();
+  const inicio = Date.now();
   let execucaoId: string | null = null;
 
   try {
@@ -83,6 +86,14 @@ Deno.serve(withCors(async (req) => {
       usuarioId = user.id;
     }
 
+    // Rodadas encerradas pela plataforma no limite de tempo ficam "executando" para sempre: marca
+    // como erro as que passaram do limite (150s) com folga, para a tela e o cron seguirem em frente.
+    await supabase
+      .from("gmn_agentes_execucoes")
+      .update({ status: "erro", erro: "A rodada passou do tempo limite e foi interrompida.", concluido_em: new Date().toISOString() })
+      .eq("status", "executando")
+      .lt("iniciado_em", new Date(Date.now() - 4 * 60 * 1000).toISOString());
+
     const { data: emAndamento, error: andamentoError } = await supabase
       .from("gmn_agentes_execucoes")
       .select("id")
@@ -104,7 +115,7 @@ Deno.serve(withCors(async (req) => {
     if (insertError) throw insertError;
     execucaoId = execucao.id;
 
-    const saida = await executarAgente(agente, marca);
+    const saida = await executarAgente(agente, marca, inicio + PRAZO_IA_MS);
 
     const { data: final, error: updateError } = await supabase
       .from("gmn_agentes_execucoes")

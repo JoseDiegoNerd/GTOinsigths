@@ -227,7 +227,7 @@ const SCHEMA_AUDITOR: SchemaIa = {
   required: ["resumo", "prioridades"],
 };
 
-async function auditorPerfis(marca: string): Promise<ResultadoAgente> {
+async function auditorPerfis(marca: string, prazoIa?: number): Promise<ResultadoAgente> {
   const unidades = await carregarUnidades(marca);
   const abertas = unidades.filter(estaAberta);
   if (!abertas.length) {
@@ -300,6 +300,7 @@ async function auditorPerfis(marca: string): Promise<ResultadoAgente> {
   }
 
   const { dados, modelo } = await gerarJsonIa<{ resumo: string; prioridades: unknown[] }>({
+    prazo: prazoIa,
     instrucao: INSTRUCAO_AUDITOR,
     temperatura: 0.2,
     schema: SCHEMA_AUDITOR,
@@ -370,7 +371,7 @@ const ROTULO_CATEGORIA: Record<string, string> = {
   outro: "Outros",
 };
 
-async function guardiaoReputacao(marca: string): Promise<ResultadoAgente> {
+async function guardiaoReputacao(marca: string, prazoIa?: number): Promise<ResultadoAgente> {
   const supabase = getAdminClient();
   const unidades = await carregarUnidades(marca);
   if (!unidades.length) return semDados("Nenhuma unidade da marca para analisar.", "Sentimento positivo");
@@ -378,7 +379,7 @@ async function guardiaoReputacao(marca: string): Promise<ResultadoAgente> {
   const nomePorId = new Map(unidades.map((u) => [u.id, nomeUnidade(u)]));
 
   // Classifica o que ainda nao foi classificado antes de agregar (falha da IA nao derruba o agente).
-  const classificacao = await classificarPendentes([marca], 25).catch((erro) => {
+  const classificacao = await classificarPendentes([marca], 10).catch((erro) => {
     console.error("Guardiao: falha ao classificar pendentes", erro);
     return null;
   });
@@ -478,6 +479,7 @@ async function guardiaoReputacao(marca: string): Promise<ResultadoAgente> {
     .map((c) => ({ loja: nomePorId.get(c.local_id) || "", nota: c.rating, texto: cortar(c.content, 300) }));
 
   const { dados, modelo } = await gerarJsonIa<{ resumo: string; alertas: { titulo: string; detalhe: string }[]; rascunhos: { id: string; resposta: string }[] }>({
+    prazo: prazoIa,
     instrucao: INSTRUCAO_GUARDIAO,
     temperatura: 0.4,
     schema: SCHEMA_GUARDIAO,
@@ -611,7 +613,7 @@ const SCHEMA_ESTRATEGISTA: SchemaIa = {
   required: ["resumo", "posts", "ofertas"],
 };
 
-async function estrategistaLocal(marca: string): Promise<ResultadoAgente> {
+async function estrategistaLocal(marca: string, prazoIa?: number): Promise<ResultadoAgente> {
   const unidades = (await carregarUnidades(marca)).filter(estaAberta);
   if (!unidades.length) return semDados("Nenhuma unidade ativa para planejar conteúdo.", "Posts sugeridos");
 
@@ -652,6 +654,7 @@ async function estrategistaLocal(marca: string): Promise<ResultadoAgente> {
     .slice(0, 3);
 
   const { dados, modelo } = await gerarJsonIa<{ resumo: string; posts: { data_sugerida: string }[]; ofertas: unknown[] }>({
+    prazo: prazoIa,
     instrucao: INSTRUCAO_ESTRATEGISTA,
     temperatura: 0.7,
     schema: SCHEMA_ESTRATEGISTA,
@@ -750,7 +753,7 @@ function acumular(t: Totais, m: Metrica) {
 
 const BASE_MINIMA_PERCENTUAL = 10;
 
-async function analistaPerformance(marca: string): Promise<ResultadoAgente> {
+async function analistaPerformance(marca: string, prazoIa?: number): Promise<ResultadoAgente> {
   const supabase = getAdminClient();
   const unidades = await carregarUnidades(marca);
   if (!unidades.length) return semDados("Nenhuma unidade da marca para analisar.", "Pedidos de rota");
@@ -839,6 +842,7 @@ async function analistaPerformance(marca: string): Promise<ResultadoAgente> {
   };
 
   const { dados, modelo } = await gerarJsonIa<{ resumo: string; plano: unknown[] }>({
+    prazo: prazoIa,
     instrucao: INSTRUCAO_ANALISTA,
     temperatura: 0.3,
     schema: SCHEMA_ANALISTA,
@@ -892,15 +896,17 @@ function semDados(mensagem: string, rotulo: string): ResultadoAgente {
   };
 }
 
-export async function executarAgente(agente: Agente, marca: string): Promise<ResultadoAgente> {
+// prazo: momento limite para a resposta da IA, deixando folga para gravar o resultado antes do
+// limite de tempo da Edge Function.
+export async function executarAgente(agente: Agente, marca: string, prazo?: number): Promise<ResultadoAgente> {
   switch (agente) {
     case "auditor_perfis":
-      return await auditorPerfis(marca);
+      return await auditorPerfis(marca, prazo);
     case "guardiao_reputacao":
-      return await guardiaoReputacao(marca);
+      return await guardiaoReputacao(marca, prazo);
     case "estrategista_local":
-      return await estrategistaLocal(marca);
+      return await estrategistaLocal(marca, prazo);
     case "analista_performance":
-      return await analistaPerformance(marca);
+      return await analistaPerformance(marca, prazo);
   }
 }
