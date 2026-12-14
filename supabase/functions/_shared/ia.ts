@@ -3,8 +3,29 @@
 // backoff em 429/5xx, modelo configuravel por GEMINI_MODEL.
 import { getRequiredEnv } from "./google.ts";
 
-const MAX_TENTATIVAS = 4;
-const ATRASO_BASE_MS = 2000;
+const MAX_TENTATIVAS = 5;
+const ATRASO_BASE_MS = 3000;
+// Teto de espera somada entre tentativas, para caber no limite de tempo da Edge Function.
+const ESPERA_MAXIMA_TOTAL_MS = 75_000;
+
+// Le o corpo de erro do Gemini: o 429 traz RetryInfo.retryDelay ("32s") e, em QuotaFailure, o
+// nome da cota. Cota por dia nao adianta repetir; cota por minuto, sim, esperando o retryDelay.
+export function analisarErroGemini(corpo: string) {
+  let espera = 0;
+  let diaria = false;
+  try {
+    // deno-lint-ignore no-explicit-any
+    const detalhes: any[] = JSON.parse(corpo)?.error?.details || [];
+    for (const d of detalhes) {
+      const m = /^(\d+(?:\.\d+)?)s$/.exec(String(d?.retryDelay || ""));
+      if (m) espera = Math.ceil(Number(m[1]) * 1000);
+      for (const v of d?.violations || []) {
+        if (/PerDay/i.test(String(v?.quotaId || v?.quotaMetric || ""))) diaria = true;
+      }
+    }
+  } catch { /* corpo nao e JSON */ }
+  return { espera, diaria };
+}
 
 export function modeloIa() {
   return Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash";
@@ -39,6 +60,7 @@ export async function gerarJsonIa<T>(opcoes: {
     },
   };
 
+  let esperaTotal = 0;
   for (let tentativa = 1; ; tentativa++) {
     const resposta = await fetch(url, {
       method: "POST",
@@ -61,12 +83,20 @@ export async function gerarJsonIa<T>(opcoes: {
       }
     }
 
-    const reenviavel = resposta.status === 429 || resposta.status >= 500;
-    if (!reenviavel || tentativa >= MAX_TENTATIVAS) {
-      const detalhe = await resposta.text().catch(() => "");
-      console.error("Falha Gemini", resposta.status, detalhe.slice(0, 500));
+    const detalhe = await resposta.text().catch(() => "");
+    const { espera, diaria } = analisarErroGemini(detalhe);
+    const reenviavel = (resposta.status === 429 && !diaria) || resposta.status >= 500;
+    const atraso = Math.max(espera, ATRASO_BASE_MS * 2 ** (tentativa - 1)) + Math.random() * 1000;
+    if (!reenviavel || tentativa >= MAX_TENTATIVAS || esperaTotal + atraso > ESPERA_MAXIMA_TOTAL_MS) {
+      console.error("Falha Gemini", resposta.status, detalhe.slice(0, 800));
+      if (resposta.status === 429) {
+        throw new Error(diaria
+          ? "A cota diária da IA (Gemini) acabou. O agente volta a funcionar quando a cota renovar."
+          : "A IA (Gemini) está no limite de requisições por minuto. Tente de novo em 1 minuto.");
+      }
       throw new Error(`Falha na IA (HTTP ${resposta.status}).`);
     }
-    await sleep(ATRASO_BASE_MS * 2 ** (tentativa - 1) + Math.random() * 500);
+    esperaTotal += atraso;
+    await sleep(atraso);
   }
 }

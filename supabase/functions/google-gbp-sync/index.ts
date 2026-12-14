@@ -3,6 +3,7 @@ import {
   errorMessage,
   getAdminClient,
   getAuthenticatedUser,
+  getRequiredEnv,
   getValidAccessToken,
   GoogleApiError,
   GOOGLE_MYBUSINESS_LEGACY_API,
@@ -63,18 +64,38 @@ function daysAgo(days: number) {
 // chamada esgota a cota mesmo apos o backoff de googleFetch, as proximas tem a mesma certeza de
 // falhar. Esse estado e compartilhado por toda a execucao da funcao para parar de insistir assim
 // que a cota acaba, em vez de gastar o backoff (ate ~30s por chamada) em cada loja/conta restante.
-type EstadoCota = { esgotada: boolean };
+// apiV4Desativada: a "Google My Business API" (v4, avaliacoes e fotos) desativada no projeto Google
+// Cloud falha igual para todas as lojas; depois da primeira falha as demais chamadas v4 sao puladas
+// e fica um unico aviso claro, em vez de um por loja.
+type EstadoCota = { esgotada: boolean; apiV4Desativada?: boolean };
 
-// Pausa entre lojas para espacar as chamadas dentro do limite de requisicoes por minuto do Google.
-const PACING_ENTRE_LOJAS_MS = 400;
+// Lotes de lojas em paralelo com pausa entre lotes. Cada loja faz ~3 chamadas (avaliacoes, metricas,
+// fotos): 5 lojas por lote + 2s de pausa fica abaixo de ~300 req/min, o limite padrao do Google.
+const LOJAS_POR_LOTE = 5;
+const PAUSA_ENTRE_LOTES_MS = 2000;
+// Margem de seguranca antes do limite de tempo da Edge Function: as lojas que sobrarem entram na
+// proxima execucao (a fila prioriza as que estao ha mais tempo sem sincronizar avaliacoes).
+const ORCAMENTO_TEMPO_MS = 110_000;
 
-async function tryFetch<T>(label: string, fn: () => Promise<T>, warnings: string[], estadoCota: EstadoCota): Promise<T | null> {
+function apiDesativada(message: string) {
+  return /has not been used in project|it is disabled|SERVICE_DISABLED|API_DISABLED/i.test(message);
+}
+
+async function tryFetch<T>(label: string, fn: () => Promise<T>, warnings: string[], estadoCota: EstadoCota, v4 = false): Promise<T | null> {
   if (estadoCota.esgotada) return null;
+  if (v4 && estadoCota.apiV4Desativada) return null;
   try {
     return await fn();
   } catch (error) {
     if (error instanceof GoogleApiError && error.isQuota) estadoCota.esgotada = true;
     const message = error instanceof Error ? error.message : String(error);
+    if (v4 && apiDesativada(message)) {
+      if (!estadoCota.apiV4Desativada) {
+        warnings.push("Avaliacoes e fotos: a Google My Business API esta desativada no projeto Google Cloud. Ative-a em console.cloud.google.com > APIs e servicos (mybusiness.googleapis.com) e sincronize de novo.");
+      }
+      estadoCota.apiV4Desativada = true;
+      return null;
+    }
     warnings.push(`${label}: ${message}`);
     return null;
   }
@@ -106,7 +127,10 @@ async function syncLocais(integracao: Integracao, accessToken: string, warnings:
     .select("id,marca,location_id,nome_loja,avaliacoes_sincronizadas_em")
     .eq("integracao_id", integracao.id)
     // Unidades removidas da rede no GTO Insights nao gastam cota do Google.
-    .eq("oculta", false);
+    .eq("oculta", false)
+    // Fila: primeiro as lojas que nunca sincronizaram avaliacoes ou estao ha mais tempo sem.
+    .order("avaliacoes_sincronizadas_em", { ascending: true, nullsFirst: true })
+    .order("id");
   if (error) throw error;
 
   return { locais: (locais || []) as Local[], locaisImportados };
@@ -142,6 +166,7 @@ async function syncReviews(integracao: Integracao, local: Local, accessToken: st
       () => googleFetch(`${GOOGLE_MYBUSINESS_LEGACY_API}/${parent}/reviews?${params}`, accessToken),
       warnings,
       estadoCota,
+      true,
     );
     // Falha (API desativada, permissao, cota): nao marca a loja como sincronizada, para a proxima
     // execucao tentar de novo desde o mesmo ponto.
@@ -343,6 +368,7 @@ async function syncFotos(integracao: Integracao, local: Local, accessToken: stri
     () => listarFotos(parent, accessToken),
     warnings,
     estadoCota,
+    true,
   );
 
   if (!mediaItems?.length) return 0;
@@ -435,9 +461,19 @@ async function refreshStageResumo(marcas: string[]) {
 Deno.serve(withCors(async (req) => {
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
 
+  const inicioExecucao = Date.now();
   try {
-    const user = await getAuthenticatedUser(req);
-    await assertAdminOrGestor(user.id);
+    // Modo agendado (pg_cron, uma conta por chamada) com o segredo dos jobs do Google Meu Negocio;
+    // modo botao com JWT de Admin/Gestor.
+    const cronSecret = req.headers.get("x-cron-secret");
+    if (cronSecret) {
+      if (cronSecret !== getRequiredEnv("GMN_AGENTES_CRON_SECRET")) {
+        return jsonResponse({ error: "Segredo de cron invalido." }, 403);
+      }
+    } else {
+      const user = await getAuthenticatedUser(req);
+      await assertAdminOrGestor(user.id);
+    }
 
     const body = await req.json().catch(() => ({}));
     const supabase = getAdminClient();
@@ -496,6 +532,8 @@ Deno.serve(withCors(async (req) => {
         reviewsImported: 0,
         metricasImportadas: 0,
         fotosImportadas: 0,
+        lojasProcessadas: 0,
+        lojasPendentes: 0,
         warnings,
         error: undefined as string | undefined,
       };
@@ -510,16 +548,30 @@ Deno.serve(withCors(async (req) => {
           warnings.push("Nenhuma loja encontrada para esta conta no Google.");
         }
 
-        for (const [indice, local] of locais.entries()) {
+        for (let i = 0; i < locais.length; i += LOJAS_POR_LOTE) {
           if (estadoCota.esgotada) {
             warnings.push("Cota da API do Google esgotada — lojas restantes desta conta nao foram sincronizadas nesta execucao.");
             break;
           }
-          if (indice > 0) await sleepMs(PACING_ENTRE_LOJAS_MS);
+          if (Date.now() - inicioExecucao > ORCAMENTO_TEMPO_MS) {
+            result.lojasPendentes = locais.length - i;
+            warnings.push(`Tempo da execucao esgotado: ${locais.length - i} loja(s) ficam para a proxima sincronizacao.`);
+            break;
+          }
+          if (i > 0) await sleepMs(PAUSA_ENTRE_LOTES_MS);
 
-          result.reviewsImported += await syncReviews(integracao, local, accessToken, warnings, estadoCota);
-          result.metricasImportadas += await syncMetricas(integracao, local, accessToken, warnings, estadoCota);
-          result.fotosImportadas += await syncFotos(integracao, local, accessToken, warnings, estadoCota);
+          const lote = locais.slice(i, i + LOJAS_POR_LOTE);
+          const parciais = await Promise.all(lote.map(async (local) => ({
+            reviews: await syncReviews(integracao, local, accessToken, warnings, estadoCota),
+            metricas: await syncMetricas(integracao, local, accessToken, warnings, estadoCota),
+            fotos: await syncFotos(integracao, local, accessToken, warnings, estadoCota),
+          })));
+          for (const p of parciais) {
+            result.reviewsImported += p.reviews;
+            result.metricasImportadas += p.metricas;
+            result.fotosImportadas += p.fotos;
+          }
+          result.lojasProcessadas += lote.length;
         }
         locais.forEach((local) => syncedMarcas.push(local.marca));
 
@@ -542,6 +594,8 @@ Deno.serve(withCors(async (req) => {
             reviewsImported: result.reviewsImported,
             metricasImportadas: result.metricasImportadas,
             fotosImportadas: result.fotosImportadas,
+            lojasProcessadas: result.lojasProcessadas,
+            lojasPendentes: result.lojasPendentes,
             warnings: warnings.slice(0, 5),
           },
         });
@@ -563,7 +617,8 @@ Deno.serve(withCors(async (req) => {
     await refreshStageResumo(syncedMarcas);
 
     // Classificacao por IA em lote; falhas aqui nao derrubam a sincronizacao.
-    const classificacao = await classificarPendentes(syncedMarcas).catch((erro) => {
+    // So se sobrar tempo: a sincronizacao em si tem prioridade sobre a classificacao.
+    const classificacao = Date.now() - inicioExecucao > ORCAMENTO_TEMPO_MS ? null : await classificarPendentes(syncedMarcas, 20).catch((erro) => {
       console.error("Falha na classificacao de reputacao", erro);
       return null;
     });

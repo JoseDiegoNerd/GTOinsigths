@@ -16,7 +16,7 @@ import {
   safeErrorMessage,
   withCors,
 } from "../_shared/google.ts";
-import { Agente, AGENTES, executarAgente } from "../_shared/gmn-agentes.ts";
+import { Agente, AGENTES, executarAgente, rascunharResposta } from "../_shared/gmn-agentes.ts";
 import { modeloIa } from "../_shared/ia.ts";
 
 const MARCAS = ["Tesoura de Ouro", "Magazine da Economia", "Free Center Calçados"];
@@ -39,6 +39,28 @@ Deno.serve(withCors(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
+
+    // Minuta para uma avaliacao (botao "Responder"): nao cria execucao. Quem pode responder no
+    // Google (inclui Analista) pode pedir a minuta, desde que tenha acesso a marca da avaliacao.
+    if (body.acao === "rascunho") {
+      const user = await getAuthenticatedUser(req);
+      await assertAal2(req, user.id);
+      await assertCargoPermitido(user.id, [...CARGOS_PERMITIDOS, "Analista"]);
+      const { data: avaliacao, error: avaliacaoError } = await supabase
+        .from("integracao_google_avaliacoes")
+        .select("marca,rating,comentario,local:integracao_google_locais(nome_loja)")
+        .eq("review_id", String(body.review_id || ""))
+        .limit(1)
+        .maybeSingle();
+      if (avaliacaoError) throw avaliacaoError;
+      if (!avaliacao) return jsonResponse({ error: "Avaliacao nao encontrada." }, 404);
+      await assertAcessoMarca(user.id, avaliacao.marca);
+      // deno-lint-ignore no-explicit-any
+      const loja = (avaliacao as any).local?.nome_loja || "";
+      const minuta = await rascunharResposta({ loja, nota: avaliacao.rating, texto: avaliacao.comentario });
+      return jsonResponse({ ok: true, ...minuta });
+    }
+
     const agente = String(body.agente || "") as Agente;
     const marca = String(body.marca || "");
     if (!AGENTES.includes(agente)) return jsonResponse({ error: "Agente invalido." }, 400);

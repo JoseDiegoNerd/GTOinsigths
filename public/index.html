@@ -573,6 +573,31 @@
       .gmn-rel-acoes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
       .gmn-post-texto { margin: 0; white-space: pre-wrap; font-size: 13px; line-height: 20px; }
       .gmn-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+      /* Filtros e rodape do bloco de avaliacoes */
+      .gmn-av-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-bottom: 4px; }
+      .gmn-av-filtros select, .gmn-av-filtros input { border: 1px solid var(--gmn-line); background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 13px; min-width: 0; }
+      .gmn-av-filtros input { flex: 1 1 180px; }
+      .gmn-av-filtros select:disabled { background: var(--gmn-soft); color: var(--gmn-muted); }
+      .gmn-av-filtros select:focus, .gmn-av-filtros input:focus { outline: 2px solid var(--gmn-brand); outline-offset: 0; }
+      .gmn-av-rodape { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 20px; font-size: 12px; }
+      .gmn-ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+      .gmn-minuta-info { margin: 0; display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: var(--gmn-brand-ink); }
+      .gmn-minuta-info .material-symbols-outlined { font-size: 16px; }
+      .gmn-btn.ghost.gmn-ver-loja { padding: 8px 10px; }
+      /* Agentes na visao Todas as marcas */
+      .gmn-agente-marcas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      .gmn-agente-marcas li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; }
+      .gmn-agente-marcas .cor, .gmn-rel-marca h4 .cor { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+      .gmn-agente-marcas .nome { color: var(--gmn-ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gmn-agente-marcas b { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; font-size: 14px; color: var(--gmn-ink); }
+      .gmn-agente-marcas b.critico { color: #ba1a1a; }
+      .gmn-agente-marcas b.atencao { color: #b45309; }
+      .gmn-agente-marcas b.bom { color: #00714d; }
+      .gmn-agente-pe small.erro { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
+      .gmn-rel-multi { gap: 28px; }
+      .gmn-rel-marca { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--gmn-line); }
+      .gmn-rel-marca:first-child { padding-top: 0; border-top: 0; }
+      .gmn-rel-marca h4 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--gmn-ink); }
       @media (max-width: 1279.98px) {
         .gmn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .gmn-agentes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -8085,7 +8110,7 @@
           const todosLocais = await fetchAllPages(() => {
             let q = supabase
               .from("integracao_google_locais")
-              .select("id,integracao_id,marca,marca_original,location_id,nome_loja,endereco_completo,telefone,website,horario_funcionamento,status,nota_media,total_avaliacoes,avaliacoes_sincronizadas_em,oculta,oculta_motivo,oculta_em")
+              .select("id,integracao_id,marca,marca_original,location_id,nome_loja,endereco_completo,telefone,website,horario_funcionamento,status,nota_media,total_avaliacoes,avaliacoes_sincronizadas_em,oculta,oculta_motivo,oculta_em,cidade:payload_bruto->storefrontAddress->>locality,uf:payload_bruto->storefrontAddress->>administrativeArea")
               .in("integracao_id", confirmedIds);
             if (state.marca !== "Todas") q = q.eq("marca", state.marca);
             return q.order("marca").order("nome_loja").order("id");
@@ -8342,11 +8367,31 @@
           : { texto: "Fechado agora", classe: "inactive", titulo };
       }
 
-      // Cidade/UF do endereco formatado do Google ("..., Cascavel - PR, 85810-010").
-      function gmnCidade(endereco) {
-        const achados = [...String(endereco || "").matchAll(/([^,\-]+?)\s+-\s+([A-Z]{2})(?=,|\s*$)/g)];
-        const ultimo = achados.pop();
-        return ultimo ? `${ultimo[1].trim()} - ${ultimo[2]}` : null;
+      // Cidade - UF da unidade. Primeiro os campos estruturados do Google (storefrontAddress.locality e
+      // administrativeArea, lidos do payload em loadGoogleBI); depois o endereco formatado que a sync
+      // grava ("Rua X, 123, Aguas Lindas de Goias, GO, 72915-039") ou o padrao "Cidade - UF".
+      // O Google as vezes devolve a UF por extenso ("Distrito Federal"); padroniza na sigla.
+      const GMN_UF_POR_NOME = {
+        "ACRE": "AC", "ALAGOAS": "AL", "AMAPA": "AP", "AMAZONAS": "AM", "BAHIA": "BA", "CEARA": "CE",
+        "DISTRITO FEDERAL": "DF", "ESPIRITO SANTO": "ES", "GOIAS": "GO", "MARANHAO": "MA", "MATO GROSSO": "MT",
+        "MATO GROSSO DO SUL": "MS", "MINAS GERAIS": "MG", "PARA": "PA", "PARAIBA": "PB", "PARANA": "PR",
+        "PERNAMBUCO": "PE", "PIAUI": "PI", "RIO DE JANEIRO": "RJ", "RIO GRANDE DO NORTE": "RN",
+        "RIO GRANDE DO SUL": "RS", "RONDONIA": "RO", "RORAIMA": "RR", "SANTA CATARINA": "SC",
+        "SAO PAULO": "SP", "SERGIPE": "SE", "TOCANTINS": "TO"
+      };
+      function gmnCidade(localOuEndereco) {
+        const local = typeof localOuEndereco === "object" && localOuEndereco ? localOuEndereco : null;
+        const uf = (v) => {
+          const t = String(v || "").trim().toUpperCase();
+          return GMN_UF_POR_NOME[gmnNormalizar(t).toUpperCase()] || t;
+        };
+        if (local?.cidade) return local.uf ? `${local.cidade.trim()} - ${uf(local.uf)}` : local.cidade.trim();
+        const endereco = String(local ? local.endereco_completo || "" : localOuEndereco || "").trim();
+        if (!endereco) return null;
+        const virgulas = /,\s*([^,]+?),\s*([A-Za-z]{2})\s*(?:,\s*\d{5}-?\d{3})?\s*$/.exec(endereco);
+        if (virgulas) return `${virgulas[1].trim()} - ${uf(virgulas[2])}`;
+        const hifen = [...endereco.matchAll(/([^,\-]+?)\s+-\s+([A-Z]{2})(?=,|\s*$)/g)].pop();
+        return hifen ? `${hifen[1].trim()} - ${hifen[2]}` : null;
       }
 
       function gmnKpiHtml({ icone, tom, titulo, valor, selo, seloClasse = "", seloTitulo = "", valorTitulo = "" }) {
@@ -8473,12 +8518,89 @@
         return `<span class="gmn-stars" role="img" aria-label="${n} de 5 estrelas">${[1, 2, 3, 4, 5].map((i) => `<span class="material-symbols-outlined ${i <= n ? "on" : ""}">grade</span>`).join("")}</span>`;
       }
 
+      // ---- Avaliacoes: filtros, lista completa ("Ver todas") e resposta com minuta do Guardiao ----
+      // A lista vem de vw_gmn_avaliacoes (avaliacao + unidade + sentimento da IA, com RLS por marca).
+      // Fechado: as 5 mais recentes que casam com os filtros; "Ver todas": paginas de 20.
+      const GMN_AV_PAGINA = 20;
+      const GMN_SENTIMENTOS = { positivo: ["Positivo", "#00714d", "#e3fbef"], neutro: ["Neutro", "#434655", "#e7eeff"], negativo: ["Negativo", "#93000a", "#ffdad6"] };
+      let gmnAvFiltro = { marca: "", nota: "", status: "", sentimento: "", busca: "" };
+      let gmnAvaliacoesLista = { itens: null, total: 0, expandido: false, limite: GMN_AVALIACOES_RECENTES, carregando: false, erro: "", seq: 0 };
+      const gmnMinutas = new Map();
+      let gmnMinutasCarregadas = false;
+      let gmnAvBuscaTimer = null;
+
+      function gmnAvFiltroAtivo() {
+        return Object.values(gmnAvFiltro).some(Boolean);
+      }
+
+      function gmnTermoBusca(texto) {
+        // O filtro .or() do PostgREST usa virgula, parenteses e * como sintaxe: tira esses caracteres.
+        return String(texto || "").replace(/[,()*%\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+      }
+
+      async function carregarGmnAvaliacoes({ mais = false } = {}) {
+        const lista = gmnAvaliacoesLista;
+        const localIds = (state.google?.locais || []).map((l) => l.id);
+        lista.limite = lista.expandido ? (mais ? lista.limite + GMN_AV_PAGINA : Math.max(GMN_AV_PAGINA, lista.limite)) : GMN_AVALIACOES_RECENTES;
+        if (!localIds.length) { lista.itens = []; lista.total = 0; paintGmnAvaliacoes(); return; }
+        const seq = ++lista.seq;
+        lista.carregando = true;
+        lista.erro = "";
+        paintGmnAvaliacoes();
+
+        const f = gmnAvFiltro;
+        let q = supabase
+          .from("vw_gmn_avaliacoes")
+          .select("id,review_id,local_id,marca,autor_nome,autor_foto_url,rating,comentario,avaliado_em,status_resposta,resposta_texto,nome_loja,sentiment", { count: "exact" })
+          .in("local_id", localIds);
+        if (f.marca && state.marca === "Todas") q = q.eq("marca", f.marca);
+        if (f.nota) q = q.eq("rating", Number(f.nota));
+        if (f.status) q = q.eq("status_resposta", f.status);
+        if (f.sentimento) q = q.eq("sentiment", f.sentimento);
+        const termo = gmnTermoBusca(f.busca);
+        if (termo) q = q.or(`comentario.ilike.*${termo}*,nome_loja.ilike.*${termo}*`);
+        const { data, error, count } = await q
+          .order("avaliado_em", { ascending: false, nullsFirst: false })
+          .order("id")
+          .range(0, lista.limite - 1);
+        if (seq !== lista.seq) return;
+        lista.carregando = false;
+        if (error) {
+          console.warn("Avaliacoes filtradas indisponiveis:", error);
+          lista.erro = "Não foi possível filtrar as avaliações agora.";
+        } else {
+          lista.itens = data || [];
+          lista.total = count ?? lista.itens.length;
+        }
+        paintGmnAvaliacoes();
+      }
+
+      function gmnAvFiltrosHtml() {
+        const f = gmnAvFiltro;
+        const marcaFixa = state.marca !== "Todas";
+        const sel = (id, rotulo, valor, opcoes, extra = "") => `
+          <select id="${id}" aria-label="${rotulo}" ${extra}>${opcoes.map(([v, t]) => `<option value="${escapeHtml(v)}" ${String(v) === String(valor) ? "selected" : ""}>${escapeHtml(t)}</option>`).join("")}</select>`;
+        return `
+          <div class="gmn-av-filtros" role="group" aria-label="Filtrar avaliações">
+            ${sel("gmnAvMarca", "Marca", marcaFixa ? state.marca : f.marca,
+              [["", "Todas as marcas"], ...MARCAS_GOOGLE.map((m) => [m, m])],
+              marcaFixa ? `disabled title="Para ver outra marca, troque a marca no topo da página"` : "")}
+            ${sel("gmnAvNota", "Nota", f.nota, [["", "Todas as notas"], ["5", "5★"], ["4", "4★"], ["3", "3★"], ["2", "2★"], ["1", "1★"]])}
+            ${sel("gmnAvStatus", "Status de resposta", f.status, [["", "Todas as respostas"], ["pendente", "Pendentes de resposta"], ["respondida", "Respondidas"]])}
+            ${sel("gmnAvSentimento", "Sentimento", f.sentimento, [["", "Todos os sentimentos"], ["positivo", "Positivo"], ["neutro", "Neutro"], ["negativo", "Negativo"]])}
+            <input id="gmnAvBusca" type="search" placeholder="Buscar loja ou texto..." aria-label="Buscar por loja ou texto" value="${escapeHtml(f.busca)}">
+            ${gmnAvFiltroAtivo() ? `<button type="button" class="gmn-link" id="gmnAvLimpar">Limpar filtros</button>` : ""}
+          </div>`;
+      }
+
       function gmnReviewHtml(r, nomeLocal, podeResponder) {
         const nome = r.autor_nome || "Cliente do Google";
         const inicial = escapeHtml(nome.trim().charAt(0).toUpperCase() || "?");
         const respondida = r.status_resposta === "respondida" && r.resposta_texto;
+        const sent = GMN_SENTIMENTOS[r.sentiment];
+        const marca = r.marca && state.marca === "Todas" ? r.marca : "";
         return `
-          <article class="gmn-review" data-review="${escapeHtml(r.review_id)}">
+          <article class="gmn-review" data-review="${escapeHtml(r.review_id)}" data-local="${escapeHtml(r.local_id || "")}">
             <div class="gmn-review-top">
               <div class="gmn-review-autor">
                 ${r.autor_foto_url
@@ -8488,12 +8610,17 @@
               </div>
               <div class="gmn-review-quando">${escapeHtml(gmnTempoRelativo(r.avaliado_em))}${nomeLocal ? `<small>${escapeHtml(nomeLocal)}</small>` : ""}</div>
             </div>
+            ${sent || marca ? `<div class="gmn-tags" style="margin-bottom:10px">
+              ${marca ? `<span class="gmn-selo neutral"><span class="gmn-ponto" style="background:${brandColors[marca] || brandColors.Todas}"></span>${escapeHtml(marca)}</span>` : ""}
+              ${sent ? `<span class="gmn-selo" style="background:${sent[2]};color:${sent[1]}" title="Sentimento classificado pela IA">${sent[0]}</span>` : ""}
+            </div>` : ""}
             ${r.comentario ? `<p class="texto">"${escapeHtml(r.comentario)}"</p>` : `<p class="texto sem">Avaliação sem comentário.</p>`}
-            ${respondida
-              ? `<div class="gmn-resposta"><b>Sua Resposta:</b><p>"${escapeHtml(r.resposta_texto)}"</p></div>`
-              : podeResponder
-                ? `<div class="gmn-review-acoes"><button type="button" class="gmn-btn gmn-responder">Responder</button><span class="muted">Aguardando resposta</span></div>`
-                : `<div class="gmn-review-acoes"><span class="muted">Aguardando resposta da loja</span></div>`}
+            ${respondida ? `<div class="gmn-resposta"><b>Sua Resposta:</b><p>"${escapeHtml(r.resposta_texto)}"</p></div>` : ""}
+            <div class="gmn-review-acoes">
+              ${!respondida && podeResponder ? `<button type="button" class="gmn-btn gmn-responder">Responder</button>` : ""}
+              ${r.local_id ? `<button type="button" class="gmn-btn ghost gmn-ver-loja"><span class="material-symbols-outlined" style="font-size:16px;vertical-align:-3px">storefront</span> Ver na loja</button>` : ""}
+              ${!respondida ? `<span class="muted">${podeResponder ? "Aguardando resposta" : "Aguardando resposta da loja"}</span>` : ""}
+            </div>
           </article>`;
       }
 
@@ -8501,14 +8628,26 @@
         const alvo = document.querySelector("#gmnAvaliacoes");
         if (!alvo) return;
         const g = state.google || {};
-        const recentes = g.avaliacoesRecentes;
+        const lista = gmnAvaliacoesLista;
+        // Antes da primeira consulta filtrada, mostra as recentes que vieram com a pagina.
+        const itens = lista.itens ?? g.avaliacoesRecentes;
         const nomes = Object.fromEntries((g.locais || []).map((l) => [l.id, l.nome_loja]));
         const podeResponder = GMN_CARGOS_RESPOSTA.includes(state.perfil?.cargo);
-        alvo.innerHTML = recentes == null
-          ? `<div class="gmn-vazio"><span class="material-symbols-outlined">error</span>Não foi possível carregar as avaliações agora.</div>`
-          : recentes.length
-            ? recentes.map((r) => gmnReviewHtml(r, nomes[r.local_id], podeResponder)).join("")
-            : `<div class="gmn-vazio"><span class="material-symbols-outlined">reviews</span><strong>Nenhuma avaliação sincronizada ainda</strong>As avaliações aparecem aqui após a sincronização com o Google.</div>`;
+        const foco = document.activeElement?.id;
+        const vazio = gmnAvFiltroAtivo()
+          ? `<div class="gmn-vazio"><span class="material-symbols-outlined">filter_alt_off</span><strong>Nenhuma avaliação com esses filtros</strong>Ajuste ou limpe os filtros para ver mais.</div>`
+          : `<div class="gmn-vazio"><span class="material-symbols-outlined">reviews</span><strong>Nenhuma avaliação sincronizada ainda</strong>As avaliações aparecem aqui após a sincronização com o Google.</div>`;
+        const mostrarMais = lista.expandido && itens && lista.total > itens.length;
+        alvo.innerHTML = `
+          ${gmnAvFiltrosHtml()}
+          ${lista.erro ? `<div class="alert error" role="alert">${escapeHtml(lista.erro)}</div>` : ""}
+          ${itens == null
+            ? `<div class="gmn-vazio"><span class="material-symbols-outlined">error</span>Não foi possível carregar as avaliações agora.</div>`
+            : itens.length ? itens.map((r) => gmnReviewHtml(r, r.nome_loja || nomes[r.local_id], podeResponder)).join("") : vazio}
+          <div class="gmn-av-rodape" aria-live="polite">
+            ${lista.carregando ? `<span class="muted">Carregando…</span>` : itens?.length ? `<span class="muted">${fmt.format(itens.length)} de ${fmt.format(lista.itens ? lista.total : itens.length)} avaliação(ões)</span>` : ""}
+            ${mostrarMais && !lista.carregando ? `<button type="button" class="gmn-btn leve" id="gmnAvMais">Carregar mais</button>` : ""}
+          </div>`;
 
         alvo.querySelectorAll("img.gmn-av").forEach((img) => {
           img.onerror = () => {
@@ -8519,28 +8658,92 @@
             img.replaceWith(span);
           };
         });
-        alvo.querySelectorAll(".gmn-responder").forEach((botao) => {
-          botao.onclick = () => abrirGmnResposta(botao.closest(".gmn-review"));
+        alvo.querySelectorAll(".gmn-responder").forEach((botao) => { botao.onclick = () => abrirGmnResposta(botao.closest(".gmn-review")); });
+        alvo.querySelectorAll(".gmn-ver-loja").forEach((botao) => {
+          botao.onclick = () => openGoogleLocalDrawer(botao.closest(".gmn-review").dataset.local, { editar: false, origem: botao });
         });
+        const aplicar = (campo, chave) => {
+          const el = alvo.querySelector(campo);
+          if (el) el.onchange = () => { gmnAvFiltro[chave] = el.value; carregarGmnAvaliacoes(); };
+        };
+        aplicar("#gmnAvMarca", "marca");
+        aplicar("#gmnAvNota", "nota");
+        aplicar("#gmnAvStatus", "status");
+        aplicar("#gmnAvSentimento", "sentimento");
+        const busca = alvo.querySelector("#gmnAvBusca");
+        busca.oninput = () => {
+          gmnAvFiltro.busca = busca.value;
+          clearTimeout(gmnAvBuscaTimer);
+          gmnAvBuscaTimer = setTimeout(() => carregarGmnAvaliacoes(), 350);
+        };
+        if (foco === "gmnAvBusca") { busca.focus(); busca.setSelectionRange(busca.value.length, busca.value.length); }
+        const limpar = alvo.querySelector("#gmnAvLimpar");
+        if (limpar) limpar.onclick = () => { gmnAvFiltro = { marca: "", nota: "", status: "", sentimento: "", busca: "" }; carregarGmnAvaliacoes(); };
+        const mais = alvo.querySelector("#gmnAvMais");
+        if (mais) mais.onclick = () => carregarGmnAvaliacoes({ mais: true });
+        const verTodas = document.querySelector("#gmnVerTodas");
+        if (verTodas) verTodas.textContent = lista.expandido ? "Ver só recentes" : "Ver todas";
+      }
+
+      // Minutas: primeiro as da ultima rodada do Guardiao (por marca); se a avaliacao nao estiver la,
+      // pede uma minuta individual a Edge Function gmn-agentes (acao "rascunho").
+      async function gmnBuscarMinuta(reviewId) {
+        if (!gmnMinutasCarregadas) {
+          gmnMinutasCarregadas = true;
+          const { data } = await supabase
+            .from("gmn_agentes_execucoes")
+            .select("marca,iniciado_em,rascunhos:resultado->rascunhos")
+            .eq("agente", "guardiao_reputacao")
+            .eq("status", "concluido")
+            .order("iniciado_em", { ascending: true })
+            .limit(30);
+          // Ordem crescente: a rodada mais nova sobrescreve a minuta de uma rodada antiga.
+          (data || []).forEach((e) => (Array.isArray(e.rascunhos) ? e.rascunhos : []).forEach((x) => {
+            if (x?.review_id && x.resposta) gmnMinutas.set(x.review_id, x.resposta);
+          }));
+        }
+        if (gmnMinutas.has(reviewId)) return { texto: gmnMinutas.get(reviewId), origem: "rodada" };
+        const { data, error } = await supabase.functions.invoke("gmn-agentes", { body: { acao: "rascunho", review_id: reviewId } });
+        if (error || data?.error || !data?.resposta) {
+          throw new Error(error ? await edgeFunctionErrorMessage(error) : String(data?.error || "A IA não devolveu uma sugestão."));
+        }
+        gmnMinutas.set(reviewId, data.resposta);
+        return { texto: data.resposta, origem: "nova" };
       }
 
       // Resposta publica no Google via Edge Function google-gbp-review-reply (o servidor revalida cargo,
-      // MFA e acesso a marca da avaliacao). Sucesso atualiza so o card e o contador de pendentes.
-      function abrirGmnResposta(card) {
+      // MFA e acesso a marca da avaliacao). O texto comeca com a minuta do Guardiao para revisar.
+      async function abrirGmnResposta(card) {
         const reviewId = card.dataset.review;
         const acoes = card.querySelector(".gmn-review-acoes");
         const autor = card.querySelector(".gmn-review-autor strong")?.textContent || "cliente";
         acoes.outerHTML = `
           <form class="gmn-reply-form">
-            <textarea maxlength="4000" required aria-label="Resposta para ${escapeHtml(autor)}" placeholder="Responda a ${escapeHtml(autor.split(" ")[0])}..."></textarea>
+            <p class="gmn-minuta-info" aria-live="polite"><span class="material-symbols-outlined gmn-girando" aria-hidden="true">progress_activity</span> O Guardião de Reputação está preparando uma sugestão…</p>
+            <textarea maxlength="4000" required aria-label="Resposta para ${escapeHtml(autor)}" placeholder="Responda a ${escapeHtml(autor.split(" ")[0])}..." disabled></textarea>
             <div class="gmn-reply-erro" hidden></div>
-            <div class="gmn-review-acoes"><button type="submit" class="gmn-btn">Enviar resposta</button><button type="button" class="gmn-btn ghost gmn-cancelar">Cancelar</button></div>
+            <div class="gmn-review-acoes"><button type="submit" class="gmn-btn" disabled>Aprovar e enviar</button><button type="button" class="gmn-btn ghost gmn-cancelar">Cancelar</button></div>
           </form>`;
         const form = card.querySelector(".gmn-reply-form");
         const campo = form.querySelector("textarea");
         const erro = form.querySelector(".gmn-reply-erro");
-        campo.focus();
+        const info = form.querySelector(".gmn-minuta-info");
+        const enviar = form.querySelector("button[type=submit]");
         form.querySelector(".gmn-cancelar").onclick = () => paintGmnAvaliacoes();
+
+        try {
+          const minuta = await gmnBuscarMinuta(reviewId);
+          if (!form.isConnected) return;
+          campo.value = minuta.texto;
+          info.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">shield_person</span> Sugestão do Guardião de Reputação${minuta.origem === "rodada" ? " (rodada semanal)" : ""}. Revise e edite antes de enviar.`;
+        } catch (falha) {
+          if (!form.isConnected) return;
+          info.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">edit_note</span> Sem sugestão automática agora (${escapeHtml(falha?.message || "falha na IA")}). Escreva a resposta.`;
+        }
+        campo.disabled = false;
+        enviar.disabled = false;
+        campo.focus();
+
         form.onsubmit = async (event) => {
           event.preventDefault();
           const texto = campo.value.trim();
@@ -8552,18 +8755,10 @@
           if (error || data?.error) {
             botoes.forEach((el) => { el.disabled = false; });
             erro.hidden = false;
-            erro.textContent = error ? safeErrorMessage(error, "Não foi possível publicar a resposta.") : String(data.error);
+            erro.textContent = error ? await edgeFunctionErrorMessage(error) : String(data.error);
             return;
           }
-          const g = state.google || {};
-          const avaliacao = (g.avaliacoesRecentes || []).find((r) => r.review_id === reviewId);
-          if (avaliacao && avaliacao.status_resposta !== "respondida") {
-            if (g.avaliacoes?.pendentes) g.avaliacoes.pendentes -= 1;
-          }
-          if (avaliacao) Object.assign(avaliacao, { status_resposta: "respondida", resposta_texto: texto });
-          paintGmnAvaliacoes();
-          const contador = document.querySelector("#gmnPendentes");
-          if (contador && g.avaliacoes) contador.outerHTML = gmnPendentesHtml(g.avaliacoes);
+          gmnMarcarRespondida(reviewId, texto);
         };
       }
 
@@ -8685,7 +8880,7 @@
         const porMarca = locais.reduce((acc, l) => { (acc[l.marca || "Sem marca"] ||= []).push(l); return acc; }, {});
         const opcoes = Object.entries(porMarca).map(([marca, lista]) => `
           <optgroup label="${escapeHtml(marca)}">${lista.map((l) => {
-            const cidade = gmnCidade(l.endereco_completo);
+            const cidade = gmnCidade(l);
             return `<option value="${escapeHtml(l.id)}">${escapeHtml(l.nome_loja || "Unidade")}${cidade ? ` — ${escapeHtml(cidade)}` : ""}</option>`;
           }).join("")}</optgroup>`).join("");
 
@@ -8804,7 +8999,7 @@
 
       function gmnCoberturaHtml(locais) {
         const porCidade = locais.reduce((acc, l) => {
-          const cidade = gmnCidade(l.endereco_completo) || "Cidade não identificada";
+          const cidade = gmnCidade(l) || "Cidade não identificada";
           acc[cidade] = (acc[cidade] || 0) + 1;
           return acc;
         }, {});
@@ -8958,7 +9153,12 @@
             concluir: (mensagem) => (state.page === "google_business" ? renderGoogleBusiness(mensagem, { force: true }) : undefined)
           }));
         }
-        document.querySelector("#gmnVerTodas").onclick = () => { state.page = "reputation"; render(); };
+        // "Ver todas" expande a lista no proprio card (com filtros e paginas de 20); o Hub de
+        // Reputacao continua no menu lateral.
+        document.querySelector("#gmnVerTodas").onclick = () => {
+          gmnAvaliacoesLista.expandido = !gmnAvaliacoesLista.expandido;
+          carregarGmnAvaliacoes();
+        };
 
         const busca = document.querySelector("#gmnBusca");
         busca.oninput = () => { gmnFiltroLista.busca = busca.value; paintGmnLista(); };
@@ -8974,7 +9174,12 @@
         document.querySelectorAll(".gmn-restaurar").forEach((botao) => { botao.onclick = () => restaurarGmnUnidade(botao); });
         paintGmnAgentes();
         paintGmnLista();
+        // Dados da pagina mudaram (outra marca ou recarga): a lista filtrada anterior nao vale mais.
+        gmnAvaliacoesLista.itens = null;
+        gmnAvaliacoesLista.carregando = false;
+        gmnAvaliacoesLista.seq += 1;
         paintGmnAvaliacoes();
+        if (gmnAvFiltroAtivo() || gmnAvaliacoesLista.expandido) carregarGmnAvaliacoes();
         paintGmnGaleria();
 
         // Menus "⋮" das linhas: um aberto por vez (wireGmnRow); clique fora ou Esc fecha.
@@ -9194,13 +9399,13 @@
 
       async function loadGmnAgentes() {
         try {
-          let q = supabase
+          // Sem filtro de marca: o seletor da secao alterna entre as bandeiras (o RLS ja limita o que o
+          // usuario pode ver). So resumo/destaque; o relatorio completo e lido ao abrir.
+          const { data, error } = await supabase
             .from("gmn_agentes_execucoes")
             .select("id,agente,marca,origem,status,resumo,erro,iniciado_em,concluido_em,destaque:resultado->destaque,veredito:resultado->>veredito")
             .order("iniciado_em", { ascending: false })
-            .limit(80);
-          if (state.marca !== "Todas") q = q.eq("marca", state.marca);
-          const { data, error } = await q;
+            .limit(150);
           if (error) throw error;
           return data || [];
         } catch (error) {
@@ -9209,15 +9414,19 @@
         }
       }
 
+      // "Todas" consolida as bandeiras com unidades na rede; sem unidades carregadas, as 3 bandeiras.
+      function gmnMarcasDosAgentes() {
+        const presentes = MARCAS_GOOGLE.filter((m) => (state.google?.locais || []).some((l) => l.marca === m));
+        return presentes.length ? presentes : MARCAS_GOOGLE;
+      }
+
       function gmnMarcaDosAgentes() {
-        if (state.marca !== "Todas") return state.marca;
-        const presentes = [...new Set((state.google?.locais || []).map((l) => l.marca).filter(Boolean))];
-        const opcoes = presentes.length ? presentes : MARCAS_GOOGLE;
-        if (!opcoes.includes(gmnAgenteMarca)) gmnAgenteMarca = opcoes[0] || "";
+        const opcoes = ["Todas", ...MARCAS_GOOGLE];
+        if (!opcoes.includes(gmnAgenteMarca)) gmnAgenteMarca = state.marca && opcoes.includes(state.marca) ? state.marca : "Todas";
         return gmnAgenteMarca;
       }
 
-      // Proxima rodada automatica: segunda 11:00 UTC (08:00 em Brasilia), mesmo horario do cron.
+      // Proxima rodada automatica: segunda 11:00 UTC (08:00 em Brasilia), quando comeca a fila do cron.
       function gmnProximaRodadaAgentes() {
         const agora = new Date();
         const alvo = new Date(agora);
@@ -9227,21 +9436,44 @@
         return alvo.toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
       }
 
-      function gmnAgenteCardHtml(def, marca, podeRodar) {
-        const chave = `${def.id}|${marca}`;
-        const lista = (state.google?.agentes || []).filter((e) => e.agente === def.id && e.marca === marca);
+      // Estado de um agente numa marca: ultima rodada concluida (o que mostrar), se esta rodando e se a
+      // tentativa MAIS RECENTE falhou (depois da ultima concluida).
+      function gmnEstadoAgente(agente, marca) {
+        const chave = `${agente}|${marca}`;
+        const lista = (state.google?.agentes || []).filter((e) => e.agente === agente && e.marca === marca);
         const recente = lista[0];
         const rodandoServidor = recente?.status === "executando" && Date.now() - new Date(recente.iniciado_em).getTime() < GMN_AGENTE_TRAVADO_MS;
         const rodando = gmnAgentesRodando.has(chave) || rodandoServidor;
-        const ultima = lista.find((e) => e.status === "concluido");
-        const erroLocal = gmnAgentesErro.get(chave);
-        const erroServidor = !rodando && recente?.status === "erro" ? recente.erro : "";
+        const ultima = lista.find((e) => e.status === "concluido") || null;
+        const erro = gmnAgentesErro.get(chave) || (!rodando && recente?.status === "erro" ? recente.erro || "Falha ao rodar." : "");
+        return { rodando, ultima, erro };
+      }
+
+      // Mensagens antigas gravadas antes do tratamento de cota ("Falha na IA (HTTP 429).").
+      function gmnErroAgenteLegivel(msg) {
+        return /HTTP 429/.test(String(msg)) ? "A IA atingiu o limite de requisições. Rode de novo em 1 minuto." : String(msg || "Falha ao rodar.");
+      }
+
+      function gmnAgenteRodapeHtml({ rodando, ultima, erro }, prefixo = "") {
+        if (rodando) return `<small>Analisando os dados…</small>`;
+        if (erro) return `<small class="erro" title="${escapeHtml(gmnErroAgenteLegivel(erro))}">${escapeHtml(prefixo)}Falhou: ${escapeHtml(gmnErroAgenteLegivel(erro))}</small>`;
+        if (!ultima) return `<small>${escapeHtml(prefixo)}Ainda não rodou</small>`;
+        const quando = ultima.concluido_em || ultima.iniciado_em;
+        return `<small title="${escapeHtml(formatDateTime(quando))}">${escapeHtml(prefixo)}${ultima.origem === "agendado" ? "Automática" : "Manual"} · ${escapeHtml(gmnTempoRelativo(quando))}</small>`;
+      }
+
+      function gmnAgenteBotoesHtml(def, rodando, execIds, podeRodar) {
+        return `<div class="gmn-agente-acoes">
+          <button type="button" class="gmn-btn leve gmn-agente-ver" ${execIds.length ? `data-exec="${escapeHtml(execIds.join(","))}"` : "disabled"} aria-label="Ver relatório: ${def.nome}">Relatório</button>
+          ${podeRodar ? `<button type="button" class="gmn-btn gmn-agente-rodar" ${rodando ? "disabled" : ""} aria-label="Rodar agora: ${def.nome}">
+            <span class="material-symbols-outlined ${rodando ? "gmn-girando" : ""}" aria-hidden="true">${rodando ? "progress_activity" : "play_arrow"}</span>${rodando ? "Rodando" : "Rodar"}</button>` : ""}
+        </div>`;
+      }
+
+      function gmnAgenteCardHtml(def, marca, podeRodar) {
+        const est = gmnEstadoAgente(def.id, marca);
+        const { rodando, ultima } = est;
         const destaque = ultima?.destaque || null;
-        const tom = destaque?.tom || "neutro";
-        const quando = ultima ? `${ultima.origem === "agendado" ? "Automática" : "Manual"} · ${gmnTempoRelativo(ultima.concluido_em || ultima.iniciado_em)}` : "Ainda não rodou";
-        const rodape = erroLocal || erroServidor
-          ? `<small class="erro" title="${escapeHtml(erroLocal || erroServidor)}">Última tentativa falhou</small>`
-          : rodando ? `<small>Analisando os dados…</small>` : `<small title="${ultima ? escapeHtml(formatDateTime(ultima.concluido_em || ultima.iniciado_em)) : ""}">${escapeHtml(quando)}</small>`;
         return `
           <article class="gmn-card gmn-agente ${rodando ? "rodando" : ""}" data-agente="${def.id}" aria-busy="${rodando}">
             <div class="gmn-agente-top">
@@ -9249,14 +9481,39 @@
               <div style="min-width:0"><strong>${def.nome}</strong><small>${def.papel}</small></div>
             </div>
             <div class="gmn-agente-metrica"><b>${escapeHtml(destaque?.valor || "—")}</b><span>${escapeHtml(destaque?.rotulo || "")}</span></div>
-            <p class="gmn-parecer ${ultima ? tom : "vazio"}"><span>${escapeHtml(ultima?.veredito || ultima?.resumo || (podeRodar ? "Rode agora para ter o primeiro diagnóstico." : "O primeiro diagnóstico sai na próxima segunda."))}</span></p>
+            <p class="gmn-parecer ${ultima ? destaque?.tom || "neutro" : "vazio"}"><span>${escapeHtml(ultima?.veredito || ultima?.resumo || (podeRodar ? "Rode agora para ter o primeiro diagnóstico." : "O primeiro diagnóstico sai na próxima segunda."))}</span></p>
             <div class="gmn-agente-pe">
-              ${rodape}
-              <div class="gmn-agente-acoes">
-                <button type="button" class="gmn-btn leve gmn-agente-ver" ${ultima ? `data-exec="${escapeHtml(ultima.id)}"` : "disabled"} aria-label="Ver relatório: ${def.nome}">Relatório</button>
-                ${podeRodar ? `<button type="button" class="gmn-btn gmn-agente-rodar" ${rodando ? "disabled" : ""} aria-label="Rodar agora: ${def.nome}">
-                  <span class="material-symbols-outlined ${rodando ? "gmn-girando" : ""}" aria-hidden="true">${rodando ? "progress_activity" : "play_arrow"}</span>${rodando ? "Rodando" : "Rodar"}</button>` : ""}
-              </div>
+              ${gmnAgenteRodapeHtml(est)}
+              ${gmnAgenteBotoesHtml(def, rodando, ultima ? [ultima.id] : [], podeRodar)}
+            </div>
+          </article>`;
+      }
+
+      // Visao "Todas as marcas": uma linha por bandeira com o numero-chave e o estado da ultima rodada.
+      function gmnAgenteCardTodasHtml(def, marcas, podeRodar) {
+        const estados = marcas.map((m) => ({ marca: m, ...gmnEstadoAgente(def.id, m) }));
+        const rodando = estados.some((e) => e.rodando);
+        const execIds = estados.filter((e) => e.ultima).map((e) => e.ultima.id);
+        const comFalha = estados.filter((e) => e.erro && !e.rodando).length;
+        const analisadas = estados.filter((e) => e.ultima).length;
+        return `
+          <article class="gmn-card gmn-agente ${rodando ? "rodando" : ""}" data-agente="${def.id}" aria-busy="${rodando}">
+            <div class="gmn-agente-top">
+              <span class="gmn-kpi-icon ${def.tom}" aria-hidden="true"><span class="material-symbols-outlined">${def.icone}</span></span>
+              <div style="min-width:0"><strong>${def.nome}</strong><small>${def.papel}</small></div>
+            </div>
+            <ul class="gmn-agente-marcas">${estados.map((e) => `
+              <li title="${escapeHtml(e.ultima?.veredito || e.ultima?.resumo || "")}">
+                <span class="cor" style="background:${brandColors[e.marca] || brandColors.Todas}" aria-hidden="true"></span>
+                <span class="nome">${escapeHtml(e.marca)}</span>
+                <b class="${e.ultima?.destaque?.tom || "neutro"}">${e.rodando ? "…" : escapeHtml(e.ultima?.destaque?.valor || "—")}</b>
+              </li>`).join("")}</ul>
+            <p class="gmn-parecer ${analisadas ? "neutro" : "vazio"}"><span>${escapeHtml(estados[0]?.ultima?.destaque?.rotulo
+              ? `${estados[0].ultima.destaque.rotulo} por bandeira. ${analisadas} de ${estados.length} analisada(s)${comFalha ? `; ${comFalha} com falha na última tentativa` : ""}.`
+              : podeRodar ? "Rode agora para analisar todas as bandeiras." : "O primeiro diagnóstico sai na próxima segunda.")}</span></p>
+            <div class="gmn-agente-pe">
+              ${rodando ? `<small>Analisando as bandeiras…</small>` : comFalha ? `<small class="erro">${comFalha} bandeira(s) falharam</small>` : `<small>${analisadas} de ${estados.length} bandeira(s)</small>`}
+              ${gmnAgenteBotoesHtml(def, rodando, execIds, podeRodar)}
             </div>
           </article>`;
       }
@@ -9265,32 +9522,40 @@
         const alvo = document.querySelector("#gmnAgentes");
         if (!alvo) return;
         const marca = gmnMarcaDosAgentes();
+        const marcasTodas = gmnMarcasDosAgentes();
         const podeRodar = podeGerenciarGoogleLocais();
         const historico = state.google?.agentes;
-        const presentes = [...new Set((state.google?.locais || []).map((l) => l.marca).filter(Boolean))];
-        const opcoesMarca = presentes.length ? presentes : MARCAS_GOOGLE;
         alvo.innerHTML = `
           <div class="gmn-agentes-head">
             <div>
               <h3>Agentes de Inteligência Local</h3>
-              <p>Rodam sozinhos toda segunda e quando você pedir${marca ? ` · ${escapeHtml(marca)}` : ""}.</p>
+              <p>Rodam sozinhos toda segunda e quando você pedir · ${escapeHtml(marca === "Todas" ? "Todas as marcas" : marca)}.</p>
             </div>
             <div class="gmn-agentes-ctrl">
-              ${state.marca === "Todas" && opcoesMarca.length > 1 ? `<select id="gmnAgentesMarca" aria-label="Bandeira analisada pelos agentes">${opcoesMarca.map((m) => `<option value="${escapeHtml(m)}" ${m === marca ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}</select>` : ""}
-              <span class="gmn-cadencia" title="Rodada automática semanal dos 4 agentes"><span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>Próxima: ${escapeHtml(gmnProximaRodadaAgentes())}</span>
+              <select id="gmnAgentesMarca" aria-label="Bandeira analisada pelos agentes">
+                ${["Todas", ...MARCAS_GOOGLE].map((m) => `<option value="${escapeHtml(m)}" ${m === marca ? "selected" : ""}>${escapeHtml(m === "Todas" ? "Todas as marcas" : m)}</option>`).join("")}
+              </select>
+              <span class="gmn-cadencia" title="Rodada automática semanal: um agente por vez a partir deste horário"><span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>Próxima: ${escapeHtml(gmnProximaRodadaAgentes())}</span>
             </div>
           </div>
           ${historico == null ? `<div class="alert" style="margin-top:14px">Não foi possível carregar o histórico dos agentes agora.</div>` : ""}
-          <div class="gmn-agentes">${marca ? GMN_AGENTES.map((def) => gmnAgenteCardHtml(def, marca, podeRodar)).join("") : ""}</div>`;
+          <div class="gmn-agentes">${GMN_AGENTES.map((def) => marca === "Todas"
+            ? gmnAgenteCardTodasHtml(def, marcasTodas, podeRodar)
+            : gmnAgenteCardHtml(def, marca, podeRodar)).join("")}</div>`;
 
-        const seletor = alvo.querySelector("#gmnAgentesMarca");
-        if (seletor) seletor.onchange = () => { gmnAgenteMarca = seletor.value; paintGmnAgentes(); };
+        alvo.querySelector("#gmnAgentesMarca").onchange = (event) => { gmnAgenteMarca = event.target.value; paintGmnAgentes(); };
         alvo.querySelectorAll(".gmn-agente").forEach((card) => {
           const agente = card.dataset.agente;
           const ver = card.querySelector(".gmn-agente-ver");
-          if (ver?.dataset.exec) ver.onclick = () => openGmnRelatorio(ver.dataset.exec, ver);
+          if (ver?.dataset.exec) ver.onclick = () => openGmnRelatorio(ver.dataset.exec.split(","), ver);
           const rodar = card.querySelector(".gmn-agente-rodar");
-          if (rodar) rodar.onclick = () => rodarGmnAgente(agente, marca);
+          if (rodar) {
+            rodar.onclick = async () => {
+              if (marca !== "Todas") return rodarGmnAgente(agente, marca);
+              // Uma bandeira por vez: chamadas paralelas estouram o limite por minuto da IA.
+              for (const m of marcasTodas) await rodarGmnAgente(agente, m);
+            };
+          }
         });
       }
 
@@ -9326,9 +9591,11 @@
       }
 
       // ---- Relatorio do agente (mesmo drawer lateral das unidades) ----
-      async function openGmnRelatorio(execId, origem) {
+      // Recebe um ou mais ids (visao "Todas as marcas" empilha o relatorio de cada bandeira).
+      async function openGmnRelatorio(execIds, origem) {
+        const ids = (Array.isArray(execIds) ? execIds : [execIds]).filter(Boolean);
         const drawer = document.querySelector("#gmnDrawer");
-        if (!drawer) return;
+        if (!drawer || !ids.length) return;
         gmnDrawerOrigem = origem || null;
         drawer.hidden = false;
         drawer.innerHTML = `<div class="modal-panel" role="dialog" aria-modal="true" aria-label="Relatório do agente"><div class="modal-body"><div class="alert">Carregando relatório...</div></div></div>`;
@@ -9336,23 +9603,23 @@
         document.removeEventListener("keydown", gmnDrawerKeydown);
         document.addEventListener("keydown", gmnDrawerKeydown);
 
-        let exec = gmnRelatorioCache.get(execId);
-        if (!exec) {
+        const faltando = ids.filter((id) => !gmnRelatorioCache.has(id));
+        if (faltando.length) {
           const { data, error } = await supabase
             .from("gmn_agentes_execucoes")
             .select("id,agente,marca,origem,status,resumo,resultado,erro,modelo_ia,iniciado_em,concluido_em")
-            .eq("id", execId)
-            .maybeSingle();
+            .in("id", faltando);
           if (drawer.hidden) return;
-          if (error || !data) {
+          if (error || !data?.length) {
             drawer.innerHTML = `<div class="modal-panel" role="dialog" aria-modal="true" aria-label="Relatório do agente"><div class="modal-header"><h3 style="margin:0">Relatório</h3><button type="button" class="modal-close" aria-label="Fechar"><span class="material-symbols-outlined">close</span></button></div><div class="modal-body"><div class="alert error">${escapeHtml(error ? safeErrorMessage(error) : "Relatório não encontrado.")}</div></div></div>`;
             drawer.querySelector(".modal-close").onclick = closeGoogleLocalDrawer;
             return;
           }
-          exec = data;
-          gmnRelatorioCache.set(exec.id, exec);
+          data.forEach((e) => gmnRelatorioCache.set(e.id, e));
         }
-        paintGmnRelatorio(exec);
+        const execs = ids.map((id) => gmnRelatorioCache.get(id)).filter(Boolean)
+          .sort((a, b) => MARCAS_GOOGLE.indexOf(a.marca) - MARCAS_GOOGLE.indexOf(b.marca));
+        paintGmnRelatorio(execs);
       }
 
       function gmnVarTexto(v) {
@@ -9465,37 +9732,50 @@
           ${(r.lojas_sem_dados || []).length ? `<section><h5>Sem dados na semana</h5><div class="gmn-tags">${r.lojas_sem_dados.map((n) => `<span class="gmn-selo neutral">${escapeHtml(n)}</span>`).join("")}</div></section>` : ""}`;
       }
 
-      function paintGmnRelatorio(exec) {
-        const drawer = document.querySelector("#gmnDrawer");
-        if (!drawer || drawer.hidden) return;
-        const def = GMN_AGENTES.find((a) => a.id === exec.agente) || { nome: "Agente", icone: "smart_toy", tom: "brand" };
+      function gmnRelCorpoHtml(exec) {
         const r = exec.resultado || {};
-        const corpo = r.sem_dados ? "" : {
+        if (r.sem_dados) return "";
+        return {
           auditor_perfis: gmnRelAuditor,
           guardiao_reputacao: gmnRelGuardiao,
           estrategista_local: gmnRelEstrategista,
           analista_performance: gmnRelAnalista
         }[exec.agente]?.(r) || "";
-        const quando = exec.concluido_em || exec.iniciado_em;
-        drawer.setAttribute("style", gmnTokens(exec.marca));
+      }
+
+      function paintGmnRelatorio(execs) {
+        const lista = Array.isArray(execs) ? execs : [execs];
+        const drawer = document.querySelector("#gmnDrawer");
+        if (!drawer || drawer.hidden || !lista.length) return;
+        const primeiro = lista[0];
+        const varias = lista.length > 1;
+        const def = GMN_AGENTES.find((a) => a.id === primeiro.agente) || { nome: "Agente", icone: "smart_toy", tom: "brand" };
+        const meta = (exec) => `
+          <div class="gmn-rel-meta">
+            <span class="gmn-selo neutral">${exec.origem === "agendado" ? "Rodada automática" : "Rodada manual"}</span>
+            ${varias ? `<span class="gmn-selo neutral">${escapeHtml(formatDateTime(exec.concluido_em || exec.iniciado_em))}</span>` : ""}
+            ${exec.modelo_ia ? `<span class="gmn-selo neutral" title="Modelo de IA usado no texto; os números são calculados direto dos dados">${escapeHtml(exec.modelo_ia)}</span>` : ""}
+          </div>
+          <p class="gmn-rel-resumo">${escapeHtml(exec.resumo || exec.resultado?.veredito || "")}</p>`;
+        const secoes = varias
+          ? lista.map((exec) => `
+              <section class="gmn-rel-marca" data-exec="${escapeHtml(exec.id)}" style="${gmnTokens(exec.marca)}">
+                <h4><span class="cor" style="background:${brandColors[exec.marca] || brandColors.Todas}" aria-hidden="true"></span>${escapeHtml(exec.marca)}</h4>
+                <div class="gmn-rel">${meta(exec)}${gmnRelCorpoHtml(exec)}</div>
+              </section>`).join("")
+          : `<div data-exec="${escapeHtml(primeiro.id)}" class="gmn-rel">${meta(primeiro)}${gmnRelCorpoHtml(primeiro)}</div>`;
+        drawer.setAttribute("style", gmnTokens(varias ? state.marca : primeiro.marca));
         drawer.innerHTML = `
           <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="gmnRelTitulo">
             <div class="modal-header">
               <div style="display:flex;gap:12px;align-items:center;min-width:0">
                 <span class="gmn-kpi-icon ${def.tom}" aria-hidden="true"><span class="material-symbols-outlined">${def.icone}</span></span>
                 <div style="min-width:0"><h3 id="gmnRelTitulo" style="margin:0">${escapeHtml(def.nome)}</h3>
-                  <p class="muted" style="margin:2px 0 0;font-size:12px">${escapeHtml(exec.marca)} · ${escapeHtml(formatDateTime(quando))}</p></div>
+                  <p class="muted" style="margin:2px 0 0;font-size:12px">${varias ? `${lista.length} bandeiras` : `${escapeHtml(primeiro.marca)} · ${escapeHtml(formatDateTime(primeiro.concluido_em || primeiro.iniciado_em))}`}</p></div>
               </div>
               <button type="button" class="modal-close" aria-label="Fechar"><span class="material-symbols-outlined">close</span></button>
             </div>
-            <div class="modal-body gmn-rel">
-              <div class="gmn-rel-meta">
-                <span class="gmn-selo neutral">${exec.origem === "agendado" ? "Rodada automática" : "Rodada manual"}</span>
-                ${exec.modelo_ia ? `<span class="gmn-selo neutral" title="Modelo de IA usado no texto; os números são calculados direto dos dados">${escapeHtml(exec.modelo_ia)}</span>` : ""}
-              </div>
-              <p class="gmn-rel-resumo">${escapeHtml(exec.resumo || r.veredito || "")}</p>
-              ${corpo}
-            </div>
+            <div class="modal-body ${varias ? "gmn-rel-multi" : ""}">${secoes}</div>
           </div>`;
         drawer.querySelector(".modal-close").onclick = closeGoogleLocalDrawer;
         drawer.querySelector(".modal-close").focus();
@@ -9531,10 +9811,31 @@
               return;
             }
             item.querySelector(".gmn-rel-acoes").innerHTML = `<span class="gmn-selo">Publicada no Google</span>`;
-            const rascunho = (exec.resultado?.rascunhos || []).find((x) => x.review_id === item.dataset.review);
-            if (rascunho) rascunho.resposta = texto;
+            gmnMarcarRespondida(item.dataset.review, texto);
           };
         });
+      }
+
+      // Depois de publicar uma resposta (no relatorio ou no bloco de avaliacoes), atualiza os dois
+      // lugares sem recarregar a pagina: o rascunho do Guardiao e a lista/contador de avaliacoes.
+      function gmnMarcarRespondida(reviewId, texto) {
+        for (const exec of gmnRelatorioCache.values()) {
+          const rascunho = (exec.resultado?.rascunhos || []).find((x) => x.review_id === reviewId);
+          if (rascunho) { rascunho.resposta = texto; rascunho.publicada = true; }
+        }
+        const g = state.google || {};
+        const listas = [g.avaliacoesRecentes || [], gmnAvaliacoesLista.itens || []];
+        let mudou = false;
+        for (const lista of listas) {
+          const av = lista.find((r) => r.review_id === reviewId);
+          if (!av) continue;
+          if (av.status_resposta !== "respondida") mudou = true;
+          Object.assign(av, { status_resposta: "respondida", resposta_texto: texto });
+        }
+        if (mudou && g.avaliacoes?.pendentes) g.avaliacoes.pendentes -= 1;
+        const contador = document.querySelector("#gmnPendentes");
+        if (contador && g.avaliacoes) contador.outerHTML = gmnPendentesHtml(g.avaliacoes);
+        paintGmnAvaliacoes();
       }
 
       function googleLocalStatus(status) {
